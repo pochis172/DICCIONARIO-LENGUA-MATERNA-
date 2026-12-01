@@ -51,6 +51,7 @@ async function search() {
     document.getElementById('resultDetail').innerHTML = list[0] ? detailCard(list[0]) : '<div class="empty">No hay resultados. Si tienes una cuenta, puedes sugerir esta palabra desde Mi espacio.</div>';
     document.getElementById('resultList').innerHTML = list.slice(1).map(wordCard).join('');
     bindWordActions(section, list);
+    if (list[0]) loadReferencia(list[0].id);
     section.scrollIntoView({behavior:'smooth'});
   } catch(e) { App.toast(e.message); }
 }
@@ -78,9 +79,24 @@ function detailCard(p) {
     <aside class="result-side">
       <div class="info-box"><h4>${App.escapeHtml(p.lengua.nombre)}</h4><p>${App.escapeHtml(p.lengua.region)}${p.lengua.familiaLinguistica ? ' • Familia: '+App.escapeHtml(p.lengua.familiaLinguistica) : ''}</p></div>
       <div class="card"><h3 style="margin-top:0">Pronunciación</h3>${audio}</div>
+      <div class="card" id="referenciaExterna"><h3 style="margin-top:0">Referencia externa</h3><p class="muted">Consultando Wikipedia…</p></div>
       <div class="card"><span class="tag">${App.escapeHtml(p.categoria)}</span><p class="muted">Puedes explorar más palabras de esta categoría.</p><button class="btn btn-secondary btn-sm" onclick="loadCategory('${String(p.categoria).replace(/'/g,"\\'")}')">Ver categoría</button></div>
     </aside>
   </div>`;
+}
+
+async function loadReferencia(id) {
+  const box = document.getElementById('referenciaExterna');
+  if (!box) return;
+  try {
+    const r = await App.request(`/api/diccionario/palabras/${id}/referencia`);
+    const link = r.url ? `<p><a href="${App.escapeHtml(r.url)}" target="_blank" rel="noopener" style="color:#1f6b45;font-weight:700">Leer más en ${App.escapeHtml(r.fuente)}</a></p>` : '';
+    box.innerHTML = r.disponible
+      ? `<h3 style="margin-top:0">Referencia externa</h3><p style="font-size:14px;line-height:1.55">${App.escapeHtml(r.resumen)}</p>${link}<small class="muted">Fuente: ${App.escapeHtml(r.fuente)}</small>`
+      : `<h3 style="margin-top:0">Referencia externa</h3><p class="muted">${App.escapeHtml(r.mensaje || 'Sin referencia disponible.')}</p>`;
+  } catch (e) {
+    box.innerHTML = '<h3 style="margin-top:0">Referencia externa</h3><p class="muted">No se pudo cargar la referencia.</p>';
+  }
 }
 
 function bindWordActions(root, words) {
@@ -89,6 +105,7 @@ function bindWordActions(root, words) {
     document.getElementById('searchResults').classList.remove('hidden');
     document.getElementById('resultDetail').innerHTML = detailCard(p);
     bindWordActions(document.getElementById('resultDetail'), [p]);
+    loadReferencia(p.id);
     document.getElementById('searchResults').scrollIntoView({behavior:'smooth'});
   });
   root.querySelectorAll('[data-fav]').forEach(btn => btn.onclick = () => toggleFavorite(btn.dataset.fav, words));
