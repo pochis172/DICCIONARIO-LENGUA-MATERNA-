@@ -348,9 +348,14 @@ public class DataInitializer implements CommandLineRunner {
             Rol rol
     ) {
 
-        Usuario usuario = usuarioRepository
-                .findByCorreoIgnoreCase(correo)
-                .orElseGet(Usuario::new);
+        // Solo se crea la cuenta si no existe. Una cuenta existente no se
+        // modifica: asi no se restablecen contrasenas ni roles cambiados
+        // manualmente por el SUPER_USUARIO o por el propio usuario.
+        if (usuarioRepository.findByCorreoIgnoreCase(correo).isPresent()) {
+            return;
+        }
+
+        Usuario usuario = new Usuario();
 
         usuario.setNombre(nombre);
 

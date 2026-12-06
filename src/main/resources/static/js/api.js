@@ -50,10 +50,13 @@ window.App = (() => {
     document.querySelectorAll('[data-guest-only]').forEach(el => el.classList.toggle('hidden', !!user));
     document.querySelectorAll('[data-admin-only]').forEach(el => el.classList.toggle('hidden', !['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'].includes(user?.rol)));
     document.querySelectorAll('[data-super-user-only]').forEach(el => el.classList.toggle('hidden', user?.rol !== 'SUPER_USUARIO'));
-    document.querySelectorAll('[data-reportes-only]').forEach(el => el.classList.toggle('hidden', !['ADMINISTRADOR', 'SUPER_USUARIO'].includes(user?.rol)));
+    // Funciones personales (favoritos e historial): exclusivas del rol USUARIO.
+    document.querySelectorAll('[data-usuario-only]').forEach(el => el.classList.toggle('hidden', user?.rol !== 'USUARIO'));
+    document.querySelectorAll('[data-reportes-only]').forEach(el => el.classList.toggle('hidden', user?.rol !== 'USUARIO'));
     document.querySelectorAll('[data-user-name]').forEach(el => el.textContent = user?.nombre || 'Perfil');
     document.querySelectorAll('[data-logout]').forEach(el => el.onclick = async () => {
-      await request('/api/auth/logout',{method:'POST'});
+      // El servidor revoca el token; aunque falle (token vencido), la sesion local se cierra.
+      try { await request('/api/auth/logout',{method:'POST'}); } catch { /* sesion ya invalida */ }
       sessionStorage.removeItem('authToken');
       location.href='/';
     });

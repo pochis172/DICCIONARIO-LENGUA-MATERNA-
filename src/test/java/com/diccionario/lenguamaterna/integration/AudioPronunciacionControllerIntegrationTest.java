@@ -217,7 +217,8 @@ class AudioPronunciacionControllerIntegrationTest {
                 .andExpect(jsonPath("$.audios[0].urlAudio").value(replacementUrl));
         assertEquals(1, audioRepository.findByPalabraIdOrderByIdAsc(wordId).size());
 
-        mockMvc.perform(get("/api/diccionario/palabras/{id}", wordId))
+        mockMvc.perform(get("/api/diccionario/palabras/{id}", wordId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenPara(EDITOR_CORREO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.puebloComunidad").value("Comunidad de prueba"))
                 .andExpect(jsonPath("$.region").isNotEmpty())

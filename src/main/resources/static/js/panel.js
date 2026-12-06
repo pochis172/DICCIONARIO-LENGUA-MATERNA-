@@ -1,0 +1,1526 @@
+// =====================================================================
+// PANELES POR ROL
+// Karen (USUARIO), Vanessa (EDITOR), Kevin (ADMINISTRADOR) y
+// Alexis (SUPER_USUARIO). Cada rol ve su propio menu, su propio tablero
+// y sus secciones. El menu solo organiza la navegacion: cada permiso se
+// verifica en el backend (401 sin sesion, 403 sin permiso).
+// Todas las cifras provienen de la base de datos; sin datos se muestra 0
+// o un estado vacio.
+// =====================================================================
+
+const ROL_NOMBRE = {
+  USUARIO: 'Usuario',
+  EDITOR: 'Editor',
+  ADMINISTRADOR: 'Administrador',
+  SUPER_USUARIO: 'Super Usuario'
+};
+
+const ROL_DESCRIPCION = {
+  USUARIO: 'Explora y consulta el Diccionario de Lenguas Maternas de Colombia, conoce palabras, significados, audios y la riqueza cultural de nuestros pueblos.',
+  EDITOR: 'Consulta el diccionario y gestiona el contenido de las lenguas maternas: crea, edita y enriquece palabras, audios, fichas culturales y datos de pueblos y territorios, para su revisión y publicación.',
+  ADMINISTRADOR: 'Gestiona los usuarios autorizados, los catálogos, las aprobaciones y la seguridad del Diccionario de Lenguas Maternas.',
+  SUPER_USUARIO: 'Tienes el control total del sistema. Gestiona, aprueba, publica y supervisa el contenido del Diccionario de Lenguas Maternas de Colombia.'
+};
+
+// Iconos de linea (dibujo propio, trazo 24x24).
+const ICONOS = {
+  inicio: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
+  libro: 'M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21zM6 9h3M6 12h3M15 9h3M15 12h3',
+  buscar: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4',
+  audifonos: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z',
+  altavoz: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+  personas: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14a5 5 0 0 1 4 6',
+  hoja: 'M5 19C5 10 11 5 20 5c0 9-5 15-14 15zM5 19l8-8M9 15h4M11 13V9',
+  perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  engranaje: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',
+  salir: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  lapiz: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  texto: 'M2 18 6.5 6 11 18M3.7 14h5.6M15 10.5a3 3 0 0 1 6 1V18M21 14.5c-4 0-6 .8-6 2s1 1.5 2 1.5c2 0 4-1 4-3.5',
+  capas: 'M12 3 2 8l10 5 10-5zM2 12.5l10 5 10-5M2 17l10 5 10-5',
+  globo: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  pin: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  aprobar: 'M4 4h16v16H4zM8 12l3 3 5-6',
+  reloj: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2',
+  barras: 'M5 20v-7M11 20V5M17 20V10M3 20h18',
+  escudo: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
+  datos: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  documento: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+  imagen: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9.5h.01',
+  enviar: 'M21 3 3 10l7 3 3 7zM10 13 21 3',
+  corona: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z',
+  traducir: 'M3 5h9M7.5 3v2M5 11c3-1 5-3.5 5.5-6M5.5 7c1 2 3 3.5 5 4M12 21l4.5-10 4.5 10M13.5 17.5h6',
+  usuarioClave: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 11.5-5.4M15 18l2 2 4-4',
+  flujo: 'M4 8h14l-3-3M20 16H6l3 3',
+  nube: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 9 4.5 4.5 0 0 1 18 18zM12 11v7M9 14l3-3 3 3',
+  corazon: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',
+  candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2',
+  mas: 'M12 5v14M5 12h14',
+  chevron: 'm9 6 6 6-6 6',
+  campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  exito: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8 12l3 3 5-6',
+  equis: 'M6 6l12 12M18 6 6 18',
+  papelera: 'M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6'
+};
+const icono = (nombre, clase = '') =>
+  `<svg class="ico ${clase}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[nombre] || ICONOS.documento}"/></svg>`;
+
+// Menus por rol (fieles a los disenos de referencia).
+// g = titulo de grupo, s = seccion interna, h = otro modulo, sub = submenu,
+// sep = separador, insignia = contador del resumen, salir = cierre de sesion.
+const MENUS = {
+  USUARIO: [
+    {t: 'Inicio', i: 'inicio', s: 'inicio'},
+    {t: 'Explorar diccionario', i: 'libro', h: '/diccionario.html'},
+    {t: 'Palabras y significados', i: 'buscar', h: '/diccionario.html#categorias'},
+    {t: 'Audios y pronunciación', i: 'audifonos', s: 'audios'},
+    {t: 'Pueblos y territorios', i: 'personas', h: '/diccionario.html#territorio'},
+    {t: 'Saberes culturales', i: 'hoja', h: '/diccionario.html#pueblos'},
+    {sep: true},
+    {t: 'Mi perfil', i: 'perfil', h: '/perfil.html'},
+    {t: 'Favoritos', i: 'corazon', h: '/diccionario.html#favoritos'},
+    {t: 'Historial', i: 'reloj', h: '/diccionario.html#historial'},
+    {t: 'Cerrar sesión', i: 'salir', salir: true}
+  ],
+  EDITOR: [
+    {t: 'Inicio', i: 'inicio', s: 'inicio'},
+    {t: 'Diccionario', i: 'libro', h: '/diccionario.html'},
+    {t: 'Palabras', i: 'texto', h: '/diccionario.html#categorias'},
+    {t: 'Audios', i: 'audifonos', s: 'audios'},
+    {t: 'Pueblos y territorios', i: 'personas', h: '/diccionario.html#territorio'},
+    {t: 'Fichas culturales', i: 'hoja', s: 'fichas'},
+    {sep: true},
+    {t: 'Edición de contenido', i: 'lapiz', abierto: true, sub: [
+      {t: 'Gestionar palabras', h: '/admin.html'},
+      {t: 'Gestionar audios', h: '/admin.html'},
+      {t: 'Gestionar fichas culturales', s: 'fichas'},
+      {t: 'Gestionar pueblos', s: 'propuestas'},
+      {t: 'Gestionar territorios', s: 'propuestas'},
+      {t: 'Borradores', s: 'borradores'},
+      {t: 'Enviar a revisión', s: 'revision'}
+    ]},
+    {sep: true},
+    {t: 'Mi perfil', i: 'perfil', h: '/perfil.html'},
+    {t: 'Cerrar sesión', i: 'salir', salir: true}
+  ],
+  ADMINISTRADOR: [
+    {t: 'Dashboard', i: 'inicio', s: 'inicio'},
+    {g: 'Administración'},
+    {t: 'Usuarios', i: 'personas', s: 'usuarios'},
+    {t: 'Roles y permisos', i: 'escudo', s: 'permisos'},
+    {t: 'Cuentas', i: 'usuarioClave', s: 'cuentas'},
+    {t: 'Configuración del sistema', i: 'engranaje', s: 'operativa'},
+    {sep: true},
+    {g: 'Gestión de contenido'},
+    {t: 'Catálogos', i: 'capas', abierto: false, sub: [
+      {t: 'Departamentos', s: 'catalogos/departamentos'},
+      {t: 'Pueblos y comunidades', s: 'catalogos/pueblos'},
+      {t: 'Relaciones territoriales', s: 'catalogos/relaciones'},
+      {t: 'Imágenes', s: 'catalogos/imagenes'}
+    ]},
+    {t: 'Lenguas', i: 'libro', h: '/admin.html#idiomas'},
+    {t: 'Palabras', i: 'texto', h: '/admin.html'},
+    {t: 'Pueblos y territorios', i: 'pin', s: 'catalogos/pueblos'},
+    {t: 'Solicitudes y flujo', i: 'flujo', s: 'aprobaciones', insignia: 'solicitudes'},
+    {sep: true},
+    {g: 'Seguridad y control'},
+    {t: 'Auditoría y registros', i: 'documento', s: 'auditoria'},
+    {t: 'Seguridad', i: 'escudo', s: 'seguridad'},
+    {t: 'Cerrar sesión', i: 'salir', salir: true}
+  ],
+  SUPER_USUARIO: [
+    {t: 'Panel principal', i: 'inicio', s: 'inicio'},
+    {t: 'Diccionario', i: 'libro', abierto: false, sub: [
+      {t: 'Explorar diccionario', h: '/diccionario.html'},
+      {t: 'Pueblos y territorios', h: '/diccionario.html#territorio'}
+    ]},
+    {t: 'Gestión de contenido', i: 'lapiz', abierto: true, sub: [
+      {t: 'Palabras', h: '/admin.html'},
+      {t: 'Traducciones', h: '/admin.html'},
+      {t: 'Audios', s: 'audios'},
+      {t: 'Imágenes', s: 'catalogos/imagenes'},
+      {t: 'Fichas culturales', s: 'fichas'}
+    ]},
+    {t: 'Catálogos', i: 'capas', abierto: true, sub: [
+      {t: 'Categorías', h: '/diccionario.html#categorias'},
+      {t: 'Lenguas', h: '/admin.html#idiomas'},
+      {t: 'Pueblos y comunidades', s: 'catalogos/pueblos'},
+      {t: 'Departamentos y territorios', s: 'catalogos/departamentos'}
+    ]},
+    {t: 'Aprobaciones', i: 'aprobar', s: 'aprobaciones', insignia: 'solicitudes', destacado: true},
+    {t: 'Usuarios y permisos', i: 'personas', h: '/usuarios.html'},
+    {t: 'Auditoría e historial', i: 'reloj', s: 'auditoria'},
+    {t: 'Reportes', i: 'barras', s: 'reportes'},
+    {t: 'Configuración', i: 'engranaje', s: 'sistema'},
+    {t: 'Seguridad', i: 'escudo', s: 'seguridad'},
+    {t: 'Respaldos', i: 'datos', s: 'respaldos'},
+    {t: 'Cerrar sesión', i: 'salir', salir: true}
+  ]
+};
+
+// Secciones internas y roles que pueden abrirlas (el backend vuelve a validarlo).
+const SECCIONES = {
+  inicio: {roles: ['USUARIO', 'EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'], render: renderInicio},
+  audios: {roles: ['USUARIO', 'EDITOR', 'SUPER_USUARIO'], render: renderAudios},
+  fichas: {roles: ['EDITOR', 'SUPER_USUARIO'], render: renderFichas},
+  propuestas: {roles: ['EDITOR', 'SUPER_USUARIO'], render: renderPropuestas},
+  borradores: {roles: ['EDITOR', 'SUPER_USUARIO'], render: c => renderBorradores(c, '')},
+  revision: {roles: ['EDITOR', 'SUPER_USUARIO'], render: c => renderBorradores(c, 'ENVIABLES')},
+  aprobaciones: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderAprobaciones},
+  usuarios: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, false)},
+  cuentas: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, true)},
+  permisos: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderPermisos},
+  operativa: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderOperativa},
+  catalogos: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderCatalogos},
+  auditoria: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderAuditoria},
+  seguridad: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderSeguridad},
+  sistema: {roles: ['SUPER_USUARIO'], render: renderSistema},
+  respaldos: {roles: ['SUPER_USUARIO'], render: renderRespaldos},
+  reportes: {roles: ['SUPER_USUARIO'], render: renderReportes}
+};
+
+let usuario = null;
+let resumenActual = null;
+const h = valor => App.escapeHtml(valor ?? '');
+const fecha = valor => valor ? new Date(valor).toLocaleString('es-CO', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
+const estadoChip = estado => `<span class="estado estado-${h(estado)}">${h(String(estado || '').replace('_', ' '))}</span>`;
+const vacio = texto => `<div class="vacio">${h(texto)}</div>`;
+const esAdministrativo = () => ['ADMINISTRADOR', 'SUPER_USUARIO'].includes(usuario.rol);
+
+function hace(valor) {
+  if (!valor) return '—';
+  const minutos = Math.round((Date.now() - new Date(valor).getTime()) / 60000);
+  if (minutos < 1) return 'hace un momento';
+  if (minutos < 60) return `hace ${minutos} min`;
+  const horas = Math.round(minutos / 60);
+  if (horas < 24) return `hace ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
+  const dias = Math.round(horas / 24);
+  return dias < 7 ? `hace ${dias} ${dias === 1 ? 'día' : 'días'}` : fecha(valor);
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  usuario = await App.setupNav();
+  if (!usuario) {
+    location.href = '/login.html?next=/panel.html';
+    return;
+  }
+  if (!MENUS[usuario.rol]) {
+    document.getElementById('contenido').innerHTML = vacio('Tu cuenta no tiene un rol reconocido. Contacta al administrador.');
+    return;
+  }
+
+  document.body.dataset.rol = usuario.rol;
+  document.getElementById('nombreUsuario').textContent = usuario.nombre;
+  document.getElementById('rolUsuario').innerHTML = (usuario.rol === 'SUPER_USUARIO' ? icono('corona') : '') + h(ROL_NOMBRE[usuario.rol]);
+  document.getElementById('avatarIniciales').innerHTML = icono('perfil');
+  // El buscador del encabezado aparece en el panel del administrador (diseno de Kevin).
+  document.getElementById('barraBusqueda').classList.toggle('hidden', usuario.rol !== 'ADMINISTRADOR');
+
+  construirMenu();
+  enlazarCabecera();
+  window.addEventListener('hashchange', abrirSeccion);
+  await Promise.all([abrirSeccion(), actualizarAvisos()]);
+});
+
+function enlaceMenu(item, clase) {
+  const destino = item.s ? `#${item.s}` : item.h;
+  const atributos = item.s ? ` data-seccion="${h(item.s)}"` : '';
+  const insignia = item.insignia ? `<span class="menu-insignia hidden" data-insignia="${h(item.insignia)}"></span>` : '';
+  return `<a class="${clase}${item.destacado ? ' menu-destacado' : ''}" href="${h(destino)}"${atributos}>${item.i ? icono(item.i) : ''}<span>${h(item.t)}</span>${insignia}</a>`;
+}
+
+function construirMenu() {
+  const menu = document.getElementById('menuRol');
+  menu.innerHTML = MENUS[usuario.rol].map(item => {
+    if (item.sep) return '<hr class="menu-separador">';
+    if (item.g) return `<p class="menu-grupo">${h(item.g)}</p>`;
+    if (item.salir) return `<button class="menu-item" type="button" data-logout>${icono(item.i)}<span>${h(item.t)}</span></button>`;
+    if (item.sub) return `<details class="menu-desplegable"${item.abierto ? ' open' : ''}>
+        <summary class="menu-item">${icono(item.i)}<span>${h(item.t)}</span>${icono('chevron', 'flecha')}</summary>
+        <div class="submenu">${item.sub.map(s => enlaceMenu(s, 'submenu-item')).join('')}</div>
+      </details>`;
+    return enlaceMenu(item, 'menu-item');
+  }).join('');
+  // El boton de cierre de sesion del menu se crea despues de setupNav: se enlaza aqui.
+  menu.querySelectorAll('[data-logout]').forEach(boton => {
+    boton.onclick = () => document.querySelector('#menuUsuario [data-logout]').click();
+  });
+  menu.addEventListener('click', event => {
+    if (event.target.closest('a')) cerrarMenuMovil();
+  });
+}
+
+function enlazarCabecera() {
+  const boton = document.getElementById('barraMenu');
+  boton.addEventListener('click', () => {
+    const abierto = document.body.classList.toggle('menu-abierto');
+    boton.setAttribute('aria-expanded', String(abierto));
+  });
+  document.getElementById('lateralFondo').addEventListener('click', cerrarMenuMovil);
+  document.getElementById('barraBusqueda').addEventListener('submit', event => {
+    event.preventDefault();
+    buscarEnDiccionario(document.getElementById('barraBusquedaTexto').value);
+  });
+
+  // Desplegables del encabezado (notificaciones y menu de la cuenta).
+  const desplegables = [['botonNotificaciones', 'panelNotificaciones'], ['botonUsuario', 'menuUsuario']];
+  const cerrarTodos = excepto => desplegables.forEach(([b, p]) => {
+    if (b === excepto) return;
+    document.getElementById(p).classList.add('hidden');
+    document.getElementById(b).setAttribute('aria-expanded', 'false');
+  });
+  desplegables.forEach(([b, p]) => document.getElementById(b).addEventListener('click', event => {
+    event.stopPropagation();
+    cerrarTodos(b);
+    const abierto = document.getElementById(p).classList.toggle('hidden') === false;
+    document.getElementById(b).setAttribute('aria-expanded', String(abierto));
+  }));
+  document.addEventListener('click', event => { if (!event.target.closest('.desplegable')) cerrarTodos(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') cerrarTodos(); });
+
+  const dialogo = document.getElementById('dialogo');
+  document.getElementById('dialogoCerrar').addEventListener('click', () => dialogo.close());
+}
+
+function buscarEnDiccionario(texto) {
+  const limpio = String(texto || '').trim();
+  location.href = limpio ? `/diccionario.html?buscar=${encodeURIComponent(limpio)}` : '/diccionario.html';
+}
+
+function cerrarMenuMovil() {
+  document.body.classList.remove('menu-abierto');
+  document.getElementById('barraMenu').setAttribute('aria-expanded', 'false');
+}
+
+async function abrirSeccion() {
+  const ruta = location.hash.replace(/^#/, '') || 'inicio';
+  const [nombre, sub] = ruta.split('/');
+  const seccion = SECCIONES[nombre] && SECCIONES[nombre].roles.includes(usuario.rol) ? nombre : 'inicio';
+  const rutaActiva = seccion === nombre ? ruta : 'inicio';
+
+  const enlaces = [...document.querySelectorAll('[data-seccion]')];
+  enlaces.forEach(a => a.classList.remove('activo'));
+  const activo = enlaces.find(a => a.dataset.seccion === rutaActiva) || enlaces.find(a => a.dataset.seccion === seccion);
+  if (activo) {
+    activo.classList.add('activo');
+    activo.closest('details')?.setAttribute('open', '');
+  }
+
+  const contenido = document.getElementById('contenido');
+  contenido.innerHTML = vacio('Cargando…');
+  try {
+    await SECCIONES[seccion].render(contenido, sub);
+  } catch (error) {
+    contenido.innerHTML = vacio(`No se pudo cargar esta sección: ${error.message}`);
+  }
+  contenido.focus({preventScroll: true});
+  window.scrollTo({top: 0});
+}
+
+function mostrarDialogo(titulo, html) {
+  document.getElementById('dialogoTitulo').textContent = titulo;
+  document.getElementById('dialogoCuerpo').innerHTML = html;
+  document.getElementById('dialogo').showModal();
+}
+
+// Confirmacion de acciones delicadas (por ejemplo, desactivar una cuenta).
+function confirmar({titulo, texto, boton = 'Confirmar', peligro = true}) {
+  return new Promise(resolver => {
+    const dialogo = document.createElement('dialog');
+    dialogo.className = 'dialogo-confirmar';
+    dialogo.innerHTML = `
+      <button type="button" class="dialogo-x" data-respuesta="no" aria-label="Cancelar">${icono('equis')}</button>
+      <span class="confirmar-icono ${peligro ? 'peligro' : ''}">${icono(peligro ? 'papelera' : 'exito')}</span>
+      <h2>${h(titulo)}</h2><p>${h(texto)}</p>
+      <div class="confirmar-acciones">
+        <button type="button" class="boton boton-gris" data-respuesta="no">Cancelar</button>
+        <button type="button" class="boton ${peligro ? 'boton-rojo' : 'boton-principal'}" data-respuesta="si">${h(boton)}</button>
+      </div>`;
+    document.body.appendChild(dialogo);
+    const cerrar = respuesta => { dialogo.close(); dialogo.remove(); resolver(respuesta); };
+    dialogo.addEventListener('click', event => {
+      const opcion = event.target.closest('[data-respuesta]');
+      if (opcion) cerrar(opcion.dataset.respuesta === 'si');
+    });
+    dialogo.addEventListener('cancel', event => { event.preventDefault(); cerrar(false); });
+    dialogo.showModal();
+  });
+}
+
+// Pide observaciones obligatorias (rechazos) y devuelve el texto o null.
+function pedirObservaciones(titulo) {
+  return new Promise(resolver => {
+    mostrarDialogo(titulo, `
+      <form class="formulario" id="formObservaciones">
+        <div class="campo"><label for="textoObservaciones">Observaciones (obligatorias)</label>
+          <textarea id="textoObservaciones" required maxlength="2000"></textarea></div>
+        <div class="acciones"><button class="boton boton-rojo" type="submit">Rechazar</button>
+          <button class="boton boton-borde" type="button" id="cancelarObservaciones">Cancelar</button></div>
+      </form>`);
+    const dialogo = document.getElementById('dialogo');
+    let respuesta = null;
+    document.getElementById('formObservaciones').addEventListener('submit', event => {
+      event.preventDefault();
+      respuesta = document.getElementById('textoObservaciones').value.trim() || null;
+      if (respuesta) dialogo.close();
+    });
+    document.getElementById('cancelarObservaciones').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('close', () => resolver(respuesta), {once: true});
+  });
+}
+
+function encabezado(titulo, descripcion, acciones = '') {
+  return `<div class="titulo-seccion"><div><h1>${h(titulo)}</h1>${descripcion ? `<p>${h(descripcion)}</p>` : ''}</div>${acciones}</div>`;
+}
+
+function datosFormulario(form) {
+  const datos = {};
+  new FormData(form).forEach((valor, clave) => {
+    const limpio = typeof valor === 'string' ? valor.trim() : valor;
+    datos[clave] = limpio === '' ? null : limpio;
+  });
+  return datos;
+}
+
+// =====================================================================
+// RESUMEN, INSIGNIAS Y NOTIFICACIONES (datos reales del backend)
+// =====================================================================
+
+async function cargarResumen() {
+  const resumen = await App.request('/api/panel/resumen');
+  resumen.solicitudes = (resumen.pendientesRevision || 0) + (resumen.propuestasPendientes || 0) + (resumen.sugerenciasPendientes || 0);
+  resumenActual = resumen;
+  return resumen;
+}
+
+async function actualizarAvisos() {
+  let resumen;
+  try {
+    resumen = resumenActual || await cargarResumen();
+  } catch {
+    return;
+  }
+  document.querySelectorAll('[data-insignia]').forEach(el => {
+    const valor = resumen[el.dataset.insignia] || 0;
+    el.textContent = valor;
+    el.classList.toggle('hidden', !valor);
+  });
+
+  const avisos = [];
+  if (esAdministrativo()) {
+    if (resumen.pendientesRevision) avisos.push([resumen.pendientesRevision, 'contenidos esperan revisión', '#aprobaciones']);
+    if (resumen.propuestasPendientes) avisos.push([resumen.propuestasPendientes, 'propuestas territoriales pendientes', '#aprobaciones']);
+    if (resumen.sugerenciasPendientes) avisos.push([resumen.sugerenciasPendientes, 'sugerencias por moderar', '/admin.html#sugerencias']);
+    if (resumen.cuentasInactivas) avisos.push([resumen.cuentasInactivas, 'cuentas inactivas', '#cuentas']);
+  } else if (usuario.rol === 'EDITOR') {
+    if (resumen.misRechazadas) avisos.push([resumen.misRechazadas, 'contenidos devueltos con observaciones', '#borradores']);
+    if (resumen.misEnRevision) avisos.push([resumen.misEnRevision, 'contenidos en revisión', '#borradores']);
+  }
+  const urgentes = esAdministrativo() ? resumen.solicitudes : (resumen.misRechazadas || 0);
+  const contador = document.getElementById('contadorNotificaciones');
+  contador.textContent = urgentes > 99 ? '99+' : urgentes;
+  contador.classList.toggle('hidden', !urgentes);
+  document.getElementById('panelNotificaciones').innerHTML = `<h3>Notificaciones</h3>` + (avisos.length
+    ? `<ul>${avisos.map(([n, texto, href]) => `<li><a href="${h(href)}"><strong>${h(n)}</strong> ${h(texto)}</a></li>`).join('')}</ul>`
+    : '<p>No tienes notificaciones pendientes.</p>');
+}
+
+// =====================================================================
+// INICIO (un tablero distinto por rol)
+// =====================================================================
+
+function heroe({texto, extra = '', variante = ''}) {
+  const rol = ROL_NOMBRE[usuario.rol];
+  const insignia = usuario.rol === 'EDITOR' ? `${icono('lapiz')}Rol: ${h(rol)}`
+    : usuario.rol === 'SUPER_USUARIO' ? `${icono('corona')}${h(rol)}`
+    : usuario.rol === 'USUARIO' ? `${icono('perfil')}${h(rol)}` : h(rol);
+  return `
+    <section class="heroe ${variante}">
+      <div class="heroe-texto">
+        <h1><span class="heroe-destello" aria-hidden="true"></span>¡Hola, <em>${h(usuario.nombre)}</em>!</h1>
+        <span class="insignia-heroe">${insignia}</span>
+        <p>${h(texto)}</p>
+        ${extra}
+      </div>
+      <img class="heroe-canasto" src="/img/mochila-wayuu.jpg" alt="" loading="lazy" />
+      ${variante === 'heroe-kevin' ? '<img class="heroe-colibri" src="/img/colibri.jpg" alt="" loading="lazy" />' : ''}
+    </section>`;
+}
+
+function estadisticas(lista, resumen) {
+  return `<section class="estadisticas-panel" aria-label="Estadísticas">${lista.map(([clave, titulo, ico, color, detalle]) => `
+    <div class="estadistica-panel color-${color}">
+      <span class="estadistica-icono">${icono(ico)}</span>
+      <div><span>${h(titulo)}</span><strong>${h(resumen[clave] ?? 0)}</strong>${detalle ? `<small>${h(detalle(resumen))}</small>` : ''}</div>
+    </div>`).join('')}</section>`;
+}
+
+function mosaico(lista, clase = '') {
+  return `<div class="mosaico ${clase}">${lista.map(([ico, titulo, texto, href, color, insignia]) => `
+    <a class="mosaico-item color-${color || 'verde'}" href="${h(href)}">
+      <span class="mosaico-icono">${icono(ico)}</span>
+      <span class="mosaico-texto"><strong>${h(titulo)}</strong>${texto ? `<small>${h(texto)}</small>` : ''}</span>
+      ${insignia ? `<span class="mosaico-insignia">${h(insignia)}</span>` : ''}
+    </a>`).join('')}</div>`;
+}
+
+// Accesos simples usados por secciones internas (por ejemplo, configuracion operativa).
+function accesos(lista) {
+  return `<div class="accesos">${lista.map(([simbolo, titulo, texto, href]) => `
+    <a class="acceso" href="${h(href)}"><span class="icono" aria-hidden="true">${simbolo}</span>
+      <strong>${h(titulo)}</strong><small>${h(texto)}</small></a>`).join('')}</div>`;
+}
+
+async function renderInicio(contenedor) {
+  const resumen = await cargarResumen();
+  actualizarAvisos();
+  if (usuario.rol === 'USUARIO') return inicioUsuario(contenedor, resumen);
+  if (usuario.rol === 'EDITOR') return inicioEditor(contenedor, resumen);
+  if (usuario.rol === 'ADMINISTRADOR') return inicioAdministrador(contenedor, resumen);
+  return inicioSuperUsuario(contenedor, resumen);
+}
+
+// ---------- Karen (USUARIO) ----------
+function inicioUsuario(contenedor, resumen) {
+  const tarjetas = [
+    ['libro', 'Explorar diccionario', 'Consulta el vocabulario de las lenguas maternas.', '/diccionario.html', 'verde', '/img/libro-abierto.jpg'],
+    ['traducir', 'Palabras y significados', 'Conoce palabras en lenguas maternas y su traducción.', '/diccionario.html#categorias', 'amarillo', '/img/hojas-cafe.jpg'],
+    ['altavoz', 'Audios y pronunciación', 'Escucha la pronunciación original de las palabras.', '#audios', 'azul', null],
+    ['personas', 'Pueblos y territorios', 'Descubre los pueblos y sus territorios en Colombia.', '/diccionario.html#territorio', 'rosa', '/img/rio-guapi.jpg'],
+    ['hoja', 'Saberes culturales', 'Explora historias, tradiciones y conocimientos ancestrales.', '/diccionario.html#pueblos', 'menta', '/img/maloca-mitu.jpg']
+  ];
+  const onda = Array.from({length: 26}, (_, i) => `<i style="height:${[6, 12, 20, 10, 26, 14, 8, 22, 30, 12, 18, 9, 24][i % 13]}px"></i>`).join('');
+  contenedor.innerHTML = heroe({
+    texto: ROL_DESCRIPCION.USUARIO,
+    extra: `<form class="heroe-busqueda" id="busquedaInicio" role="search">
+        <label class="sr-only" for="busquedaInicioTexto">Buscar en el diccionario</label>
+        ${icono('buscar')}<input id="busquedaInicioTexto" placeholder="Busca una palabra, lengua o significado…" autocomplete="off" />
+        <button type="submit">Buscar</button>
+      </form>`
+  }) + `
+    <section class="tarjetas-karen" aria-label="Explora el diccionario">
+      ${tarjetas.map(([ico, titulo, texto, href, color, imagen]) => `
+        <a class="tarjeta-karen color-${color}" href="${h(href)}">
+          <span class="tarjeta-karen-icono">${icono(ico)}</span>
+          <strong>${h(titulo)}</strong><small>${h(texto)}</small>
+          ${imagen ? `<img src="${h(imagen)}" alt="" loading="lazy" />`
+            : `<span class="reproductor-demo" aria-hidden="true"><span class="play"></span><span class="onda">${onda}</span></span>`}
+        </a>`).join('')}
+    </section>
+    <section class="bloque mi-espacio">
+      <h2>${icono('perfil')}Mi espacio</h2>
+      <div class="mi-espacio-datos">
+        ${[['misFavoritos', 'Mis favoritos', 'corazon', '/diccionario.html#favoritos'],
+           ['miHistorial', 'Mi historial', 'reloj', '/diccionario.html#historial'],
+           ['palabrasPublicadas', 'Palabras publicadas', 'libro', '/diccionario.html#categorias'],
+           ['lenguas', 'Lenguas', 'globo', '/diccionario.html'],
+           ['pueblosComunidades', 'Pueblos y comunidades', 'personas', '/diccionario.html#pueblos'],
+           ['departamentos', 'Departamentos', 'pin', '/diccionario.html#territorio']].map(([clave, titulo, ico, href]) => `
+          <a href="${h(href)}">${icono(ico)}<span>${h(titulo)}</span><strong>${h(resumen[clave] ?? 0)}</strong></a>`).join('')}
+      </div>
+      <p class="nota">Las fichas en PDF se descargan desde cada palabra en «Palabras y significados».</p>
+    </section>`;
+  document.getElementById('busquedaInicio').addEventListener('submit', event => {
+    event.preventDefault();
+    buscarEnDiccionario(document.getElementById('busquedaInicioTexto').value);
+  });
+}
+
+// ---------- Vanessa (EDITOR) ----------
+function listaEditorial(palabras, vaciaTexto, etiquetaFecha) {
+  return palabras.length ? `<ul class="lista-editorial">${palabras.slice(0, 4).map(p => `
+    <li>${icono('libro')}<div><strong>${h(p.espanol)}${p.lengua ? ` – ${h(p.lengua)}` : ''}</strong>
+      <small>${h(etiquetaFecha)}: ${fecha(p.fechaModificacion)}</small></div>${estadoChip(p.estado)}</li>`).join('')}</ul>`
+    : vacio(vaciaTexto);
+}
+
+async function inicioEditor(contenedor, resumen) {
+  const mias = await App.request('/api/editorial/palabras');
+  const borradores = mias.filter(p => p.estado === 'BORRADOR' || p.estado === 'RECHAZADA');
+  const enRevision = mias.filter(p => p.estado === 'EN_REVISION');
+  contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.EDITOR}) + `
+    <div class="rejilla-editor">
+      <div class="columna-principal">
+        ${estadisticas([
+          ['palabrasRegistradas', 'Palabras registradas', 'libro', 'verde'],
+          ['audiosAsociados', 'Audios asociados', 'audifonos', 'amarillo'],
+          ['pueblosComunidades', 'Pueblos / comunidades', 'personas', 'azul'],
+          ['departamentos', 'Departamentos registrados', 'pin', 'rosa']
+        ], resumen)}
+        <section class="acciones-edicion">
+          <h2 class="titulo-linea">${icono('lapiz')}Acciones de edición</h2>
+          ${mosaico([
+            ['texto', 'Crear palabra', 'Registra nuevas palabras y significados.', '/admin.html', 'verde'],
+            ['lapiz', 'Editar contenido', 'Actualiza palabras, traducciones y descripciones.', '/admin.html', 'amarillo'],
+            ['audifonos', 'Gestionar audios', 'Sube, edita o asocia audios de pronunciación.', '/admin.html', 'verde']
+          ], 'mosaico-grande')}
+          ${mosaico([
+            ['imagen', 'Editar fichas culturales', 'Actualiza información, imágenes y saberes.', '#fichas', 'verde'],
+            ['personas', 'Gestionar pueblos', 'Propón cambios en pueblos y comunidades.', '#propuestas', 'amarillo'],
+            ['pin', 'Gestionar territorios', 'Propón cambios en departamentos y su relación cultural.', '#propuestas', 'arena'],
+            ['documento', 'Borradores', 'Guarda avances de tus ediciones.', '#borradores', 'lila', resumen.misBorradores || ''],
+            ['enviar', 'Enviar a revisión', 'Remite tus cambios para validación.', '#revision', 'azul']
+          ], 'mosaico-cinco')}
+        </section>
+      </div>
+      <aside class="columna-lateral">
+        <section class="bloque">
+          <h2 class="titulo-con-enlace">${icono('documento')}Mis borradores (${borradores.length})<a href="#borradores">Ver todos ${icono('chevron')}</a></h2>
+          ${listaEditorial(borradores, 'No tienes borradores pendientes.', 'Modificado')}
+        </section>
+        <section class="bloque">
+          <h2 class="titulo-con-enlace">${icono('enviar')}Enviados a revisión (${enRevision.length})<a href="#borradores">Ver todos ${icono('chevron')}</a></h2>
+          ${listaEditorial(enRevision, 'No tienes contenido en revisión.', 'Enviado')}
+        </section>
+        ${resumen.misPropuestasPendientes ? `<p class="nota">Tienes <strong>${h(resumen.misPropuestasPendientes)}</strong> propuestas territoriales pendientes de revisión.</p>` : ''}
+      </aside>
+    </div>`;
+}
+
+// ---------- Kevin (ADMINISTRADOR) ----------
+async function inicioAdministrador(contenedor, resumen) {
+  const [auditoria, actividad] = await Promise.all([
+    App.request('/api/admin/auditoria'),
+    App.request('/api/admin/actividad-reciente')
+  ]);
+  contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.ADMINISTRADOR, variante: 'heroe-kevin'}) +
+    estadisticas([
+      ['usuarios', 'Usuarios registrados', 'personas', 'verde'],
+      ['lenguas', 'Lenguas registradas', 'capas', 'amarillo'],
+      ['palabrasRegistradas', 'Palabras/publicaciones', 'libro', 'azul', r => `${r.palabrasPublicadas} publicadas`],
+      ['pueblosComunidades', 'Pueblos y comunidades', 'personas', 'lila'],
+      ['registrosAuditoria', 'Registros de auditoría', 'documento', 'rosa']
+    ], resumen) + `
+    <div class="rejilla-dos rejilla-kevin">
+      <section class="bloque">
+        <h2>${icono('capas')}Gestión de administración</h2>
+        ${mosaico([
+          ['personas', 'Gestionar usuarios', 'Activar, desactivar y asignar roles autorizados.', '#cuentas'],
+          ['escudo', 'Roles y permisos', 'Consulta los permisos de cada rol.', '#permisos'],
+          ['engranaje', 'Configuración', 'Parámetros operativos del sistema.', '#operativa'],
+          ['capas', 'Catálogos', 'Administrar departamentos, regiones y pueblos.', '#catalogos'],
+          ['flujo', 'Solicitudes y flujo', 'Aprobar o rechazar contenido.', '#aprobaciones', 'verde', resumen.solicitudes || ''],
+          ['candado', 'Seguridad', 'Monitorear accesos y políticas de seguridad.', '#seguridad']
+        ], 'mosaico-lista')}
+      </section>
+      <section class="bloque">
+        <h2>${icono('barras')}Actividad del sistema <small>(últimos 7 días)</small></h2>
+        ${graficoActividad([...auditoria, ...actividad])}
+      </section>
+    </div>
+    <div class="rejilla-dos rejilla-ancha">
+      <section class="bloque">
+        <h2 class="titulo-con-enlace">${icono('documento')}Últimos registros de auditoría<a href="#auditoria">Ver todos ${icono('chevron')}</a></h2>
+        ${tablaAuditoria(auditoria.slice(0, 5))}
+      </section>
+      <section class="bloque">
+        <h2>${icono('escudo')}Estado de seguridad</h2>
+        ${estadoSeguridad(resumen)}
+      </section>
+    </div>`;
+}
+
+function graficoActividad(registros) {
+  const dias = Array.from({length: 7}, (_, i) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + i);
+    return d;
+  });
+  const conteos = dias.map(d => registros.filter(r => {
+    const f = new Date(r.fecha); f.setHours(0, 0, 0, 0);
+    return f.getTime() === d.getTime();
+  }).length);
+  const maximo = Math.max(...conteos);
+  if (!maximo) return vacio('Sin actividad registrada en los últimos 7 días.');
+  const escala = Math.max(4, Math.ceil(maximo / 4) * 4);
+  const nombres = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  return `<div class="grafico" role="img" aria-label="Registros de auditoría y flujo editorial por día">
+    <div class="grafico-eje">${[4, 3, 2, 1, 0].map(n => `<span>${escala * n / 4}</span>`).join('')}</div>
+    <div class="grafico-barras">${conteos.map((n, i) => `
+      <div class="grafico-columna"><span class="grafico-barra ${n === maximo ? 'maxima' : ''}" style="height:${n / escala * 100}%" title="${n} registros"></span>
+      <small>${nombres[dias[i].getDay()]}</small></div>`).join('')}</div>
+  </div><p class="nota-grafico">Registros de auditoría y del flujo editorial por día.</p>`;
+}
+
+function tablaAuditoria(registros) {
+  if (!registros.length) return vacio('Sin registros de auditoría.');
+  return `<div class="tabla-envoltura"><table class="tabla-auditoria">
+    <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Módulo</th><th>Resultado</th></tr></thead>
+    <tbody>${registros.map(r => `<tr>
+      <td>${icono('reloj')}${fecha(r.fecha)}</td><td>${icono('perfil')}${h(r.actor)}</td>
+      <td>${h(String(r.accion).replaceAll('_', ' ').toLowerCase())}</td><td>${h(r.origen)}</td>
+      <td><span class="resultado">${icono('exito')}Registrado</span></td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function estadoSeguridad(resumen) {
+  const filas = [
+    ['Autenticación JWT', 'Activa', true],
+    ['Control de roles y permisos', 'Activo', true],
+    ['Registro de auditoría', 'Activo', true],
+    ['Cuentas inactivas', String(resumen.cuentasInactivas ?? 0), !resumen.cuentasInactivas]
+  ];
+  return `<ul class="lista-seguridad">${filas.map(([t, v, ok]) => `
+    <li>${icono('exito', ok ? 'ok' : 'aviso')}<span>${h(t)}</span><strong class="${ok ? 'ok' : 'aviso'}">${h(v)}</strong></li>`).join('')}</ul>
+    <a class="boton boton-borde boton-peque" href="#seguridad">Ver controles de seguridad</a>`;
+}
+
+// ---------- Alexis (SUPER_USUARIO) ----------
+async function inicioSuperUsuario(contenedor, resumen) {
+  const [pendientes, propuestas, actividad] = await Promise.all([
+    App.request('/api/editorial/palabras?estado=EN_REVISION'),
+    App.request('/api/editorial/propuestas-territoriales'),
+    App.request('/api/admin/actividad-reciente')
+  ]);
+  const solicitudes = [
+    ...pendientes.map(p => ({tipo: 'Palabra', ico: 'lapiz', clase: 'amarillo', id: p.palabraId, titulo: `${p.espanol} (${p.lengua})`,
+      autor: p.modificadoPor || p.creadoPor, fecha: p.fechaModificacion})),
+    ...propuestas.filter(p => p.estado === 'PENDIENTE').map(p => ({tipo: 'Territorio', ico: 'pin', clase: 'lila', propuesta: p.id,
+      titulo: p.descripcion, autor: p.propuestoPor, fecha: p.fechaPropuesta}))
+  ];
+
+  contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.SUPER_USUARIO, variante: 'heroe-alexis'}) +
+    estadisticas([
+      ['usuarios', 'Usuarios', 'personas', 'verde', r => `${r.administradores} admin. · ${r.editores} editores`],
+      ['palabrasRegistradas', 'Palabras', 'libro', 'amarillo', r => `${r.palabrasPublicadas} publicadas`],
+      ['lenguas', 'Lenguas', 'globo', 'azul'],
+      ['pueblosComunidades', 'Pueblos y comunidades', 'personas', 'rosa'],
+      ['departamentos', 'Departamentos', 'pin', 'lila'],
+      ['audiosAsociados', 'Audios', 'altavoz', 'menta']
+    ], resumen) + `
+    <div class="rejilla-dos">
+      <section class="bloque">
+        <h2>${icono('personas')}Acceso rápido</h2>
+        ${mosaico([
+          ['libro', 'Gestionar palabras', '', '/admin.html'],
+          ['capas', 'Categorías', '', '/diccionario.html#categorias'],
+          ['globo', 'Lenguas', '', '/admin.html#idiomas'],
+          ['personas', 'Pueblos y territorios', '', '#catalogos/pueblos'],
+          ['usuarioClave', 'Usuarios y permisos', '', '/usuarios.html'],
+          ['escudo', 'Aprobar cambios', '', '#aprobaciones', 'verde', resumen.solicitudes || ''],
+          ['nube', 'Publicar contenido', '', '/admin.html'],
+          ['barras', 'Reportes', '', '#reportes']
+        ], 'mosaico-rapido')}
+      </section>
+      <section class="bloque">
+        <h2 class="titulo-con-enlace">${icono('reloj')}Solicitudes pendientes <span class="contador-redondo ${solicitudes.length ? '' : 'hidden'}">${solicitudes.length}</span>
+          <a href="#aprobaciones">Ver todas ${icono('chevron')}</a></h2>
+        <div id="listaSolicitudes">${listaSolicitudes(solicitudes)}</div>
+        ${resumen.sugerenciasPendientes ? `<p class="nota">Además hay <strong>${h(resumen.sugerenciasPendientes)}</strong> sugerencias por moderar en <a href="/admin.html#sugerencias">Administración</a>.</p>` : ''}
+      </section>
+    </div>
+    <div class="rejilla-dos">
+      <section class="bloque">
+        <h2 class="titulo-con-enlace">${icono('reloj')}Actividad reciente<a href="#auditoria">Ver historial ${icono('chevron')}</a></h2>
+        ${actividad.length ? `<ul class="lista-actividad">${actividad.slice(0, 5).map(a => `
+          <li><span class="actividad-icono estado-${h(a.estadoNuevo || 'BORRADOR')}">${icono(a.estadoNuevo === 'PUBLICADA' ? 'exito' : 'lapiz')}</span>
+            <span><strong>${h(String(a.accion).replaceAll('_', ' ').toLowerCase())}:</strong> ${h(a.palabraEspanol || 'Palabra #' + a.palabraId)} · ${h(a.usuarioCorreo)}</span>
+            <small>${hace(a.fecha)}</small></li>`).join('')}</ul>`
+          : vacio('Aún no hay actividad editorial registrada.')}
+      </section>
+      <section class="bloque bloque-auditoria">
+        <h2>${icono('escudo')}Auditoría del sistema</h2>
+        <p>Registra y consulta todas las acciones realizadas en el sistema (usuarios, contenido, aprobaciones y publicaciones).
+          Hay <strong>${h(resumen.registrosAuditoria ?? 0)}</strong> registros.</p>
+        <a class="boton boton-borde" href="#auditoria">${icono('documento')}Ver auditoría</a>
+      </section>
+    </div>`;
+
+  document.getElementById('listaSolicitudes').addEventListener('click', async event => {
+    const boton = event.target.closest('[data-decision]');
+    if (!boton) return;
+    const fila = boton.closest('[data-solicitud]');
+    const decision = boton.dataset.decision;
+    let observaciones = null;
+    if (decision === 'RECHAZAR') {
+      observaciones = await pedirObservaciones('Rechazar solicitud');
+      if (!observaciones) return;
+    }
+    try {
+      if (fila.dataset.palabra) {
+        await App.request(`/api/editorial/palabras/${fila.dataset.palabra}/revision`, {
+          method: 'POST', body: JSON.stringify({decision, observaciones})
+        });
+      } else {
+        await App.request(`/api/editorial/propuestas-territoriales/${fila.dataset.propuesta}/revision`, {
+          method: 'PATCH', body: JSON.stringify({decision, observaciones})
+        });
+      }
+      App.toast(decision === 'APROBAR' ? 'Solicitud aprobada.' : 'Solicitud rechazada con observaciones.');
+      resumenActual = null;
+      await abrirSeccion();
+      actualizarAvisos();
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+function listaSolicitudes(solicitudes) {
+  if (!solicitudes.length) return vacio('No hay solicitudes pendientes.');
+  return `<ul class="lista-solicitudes">${solicitudes.slice(0, 4).map(s => `
+    <li data-solicitud ${s.id ? `data-palabra="${h(s.id)}"` : `data-propuesta="${h(s.propuesta)}"`}>
+      <span class="solicitud-icono color-${s.clase}">${icono(s.ico)}</span>
+      <div><strong>${h(s.titulo)}</strong><small>Por: ${h(s.autor || '—')} · ${hace(s.fecha)}</small></div>
+      <span class="etiqueta-tipo color-${s.clase}">${h(s.tipo)}</span>
+      <button class="boton boton-aprobar boton-peque" type="button" data-decision="APROBAR">${icono('exito')}Aprobar</button>
+      <button class="boton boton-rechazar boton-peque" type="button" data-decision="RECHAZAR">${icono('equis')}Rechazar</button>
+    </li>`).join('')}</ul>`;
+}
+
+// =====================================================================
+// AUDIOS PUBLICADOS
+// =====================================================================
+
+async function renderAudios(contenedor) {
+  const palabras = await App.request('/api/diccionario/palabras');
+  const conAudio = palabras.filter(p => Array.isArray(p.audios) && p.audios.length);
+  contenedor.innerHTML = encabezado('Audios y pronunciación', 'Palabras publicadas que tienen pronunciación registrada.') + (
+    conAudio.length
+      ? `<div class="audio-rejilla">${conAudio.map(p => `
+          <article class="audio-tarjeta">
+            <strong>${h(p.espanol)}</strong>
+            <small>${h(App.firstTranslation(p))} · ${h(p.lengua?.nombre)}</small>
+            ${p.audios.map(a => `<audio controls preload="none" src="${h(a.urlAudio)}"></audio>`).join('')}
+          </article>`).join('')}</div>`
+      : vacio('Aún no hay audios publicados en el diccionario.'));
+}
+
+// =====================================================================
+// FICHAS CULTURALES (EDITOR, SUPER_USUARIO)
+// =====================================================================
+
+async function renderFichas(contenedor) {
+  contenedor.innerHTML = encabezado('Gestionar fichas culturales',
+      'Documenta la información cultural de una palabra. Toda información cultural debe acompañarse de su fuente.') + `
+    <div class="rejilla">
+      <section class="bloque">
+        <h2>1. Selecciona la palabra</h2>
+        <form class="acciones" id="fichaBuscar">
+          <div class="campo" style="flex:1"><label for="fichaTexto">Palabra en español</label><input id="fichaTexto" placeholder="Ej.: agua"></div>
+          <button class="boton boton-principal" type="submit">Buscar</button>
+        </form>
+        <ul class="lista" id="fichaResultados"></ul>
+      </section>
+      <section class="bloque" id="fichaEditor">${vacio('Selecciona una palabra para documentar su ficha.')}</section>
+    </div>`;
+
+  const resultados = document.getElementById('fichaResultados');
+  document.getElementById('fichaBuscar').addEventListener('submit', async event => {
+    event.preventDefault();
+    const texto = document.getElementById('fichaTexto').value.trim();
+    resultados.innerHTML = '<li>Buscando…</li>';
+    try {
+      const palabras = await App.request(`/api/admin/palabras${texto ? `?q=${encodeURIComponent(texto)}` : ''}`);
+      resultados.innerHTML = palabras.length ? palabras.slice(0, 20).map(p => `
+        <li><div class="lista-texto"><strong>${h(p.espanol)}</strong><small>${h(p.lengua?.nombre)} · ${h(p.categoria)}</small></div>
+        <button class="boton boton-borde boton-peque" type="button" data-ficha="${h(p.id)}">Documentar</button></li>`).join('')
+        : '<li>No se encontraron palabras.</li>';
+    } catch (error) {
+      resultados.innerHTML = `<li>${h(error.message)}</li>`;
+    }
+  });
+  resultados.addEventListener('click', event => {
+    const boton = event.target.closest('[data-ficha]');
+    if (boton) editarFicha(boton.dataset.ficha);
+  });
+}
+
+async function editarFicha(id) {
+  const editor = document.getElementById('fichaEditor');
+  editor.innerHTML = vacio('Cargando ficha…');
+  const ficha = await App.request(`/api/diccionario/palabras/${encodeURIComponent(id)}/ficha`);
+  editor.innerHTML = `
+    <h2>2. Ficha de «${h(ficha.palabra.espanol)}»</h2>
+    <p class="nota">Lengua: <strong>${h(ficha.palabra.lengua?.nombre)}</strong>${ficha.departamentos?.length ? ` · Territorio: <strong>${h(ficha.departamentos.join(', '))}</strong>` : ''}</p>
+    <form class="formulario" id="fichaFormulario">
+      <div class="campo"><label for="fInfo">Información cultural</label>
+        <textarea id="fInfo" name="informacionCultural" maxlength="5000">${h(ficha.informacionCultural)}</textarea></div>
+      <div class="fila">
+        <div class="campo"><label for="fFuente">Nombre de la fuente</label><input id="fFuente" name="fuenteNombre" maxlength="300" value="${h(ficha.fuenteNombre)}"></div>
+        <div class="campo"><label for="fUrl">URL de la fuente</label><input id="fUrl" name="fuenteUrl" type="url" maxlength="1000" value="${h(ficha.fuenteUrl)}"></div>
+      </div>
+      ${usuario.rol === 'EDITOR' ? '<p class="nota">Al guardar, la palabra vuelve a <strong>borrador</strong> y debe enviarse a revisión antes de publicarse.</p>' : ''}
+      <div class="acciones"><button class="boton boton-principal" type="submit">Guardar ficha</button></div>
+    </form>`;
+  document.getElementById('fichaFormulario').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request(`/api/admin/palabras/${encodeURIComponent(id)}/documentacion`, {
+        method: 'PATCH', body: JSON.stringify(datosFormulario(event.target))
+      });
+      App.toast('Ficha cultural guardada.');
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+// =====================================================================
+// FLUJO EDITORIAL: BORRADORES Y ENVIO A REVISION
+// =====================================================================
+
+async function renderBorradores(contenedor, filtroInicial) {
+  const enviar = filtroInicial === 'ENVIABLES';
+  contenedor.innerHTML = encabezado(
+    enviar ? 'Enviar a revisión' : 'Borradores',
+    enviar
+      ? 'Borradores y contenido devuelto que puedes enviar a revisión. Otra persona con rol de aprobación lo revisará.'
+      : (usuario.rol === 'EDITOR' ? 'Contenido que creaste o modificaste y su estado editorial.' : 'Estado editorial de todo el contenido.'),
+    '<a class="boton boton-principal" href="/admin.html">Nueva palabra</a>') + `
+    <div class="pestanas" id="filtrosEstado">
+      ${(enviar ? [['ENVIABLES', 'Pendientes de enviar']] : [['', 'Todos'], ['BORRADOR', 'Borradores'], ['EN_REVISION', 'En revisión'], ['RECHAZADA', 'Devueltos'], ['PUBLICADA', 'Publicados']])
+        .map(([valor, texto]) => `<button class="pestana" type="button" data-estado="${valor}">${texto}</button>`).join('')}
+    </div>
+    <section class="bloque" id="listaEditorial"></section>`;
+
+  const cargar = async estado => {
+    document.querySelectorAll('#filtrosEstado .pestana').forEach(b => b.classList.toggle('activa', b.dataset.estado === estado));
+    const lista = document.getElementById('listaEditorial');
+    lista.innerHTML = vacio('Cargando…');
+    let palabras = await App.request(`/api/editorial/palabras${estado && estado !== 'ENVIABLES' ? `?estado=${estado}` : ''}`);
+    if (estado === 'ENVIABLES') palabras = palabras.filter(p => p.estado === 'BORRADOR' || p.estado === 'RECHAZADA');
+    lista.innerHTML = palabras.length ? palabras.map(tarjetaEditorial).join('') : vacio('No hay contenido en este estado.');
+  };
+
+  document.getElementById('filtrosEstado').addEventListener('click', event => {
+    const boton = event.target.closest('[data-estado]');
+    if (boton) cargar(boton.dataset.estado);
+  });
+  document.getElementById('listaEditorial').addEventListener('click', async event => {
+    const enviarBoton = event.target.closest('[data-enviar]');
+    const historialBoton = event.target.closest('[data-historial]');
+    if (historialBoton) return verHistorial(historialBoton.dataset.historial);
+    if (!enviarBoton) return;
+    enviarBoton.disabled = true;
+    try {
+      await App.request(`/api/editorial/palabras/${enviarBoton.dataset.enviar}/enviar-revision`, {method: 'POST'});
+      App.toast('Contenido enviado a revisión.');
+      await cargar(document.querySelector('#filtrosEstado .pestana.activa')?.dataset.estado || '');
+    } catch (error) {
+      App.toast(error.message);
+      enviarBoton.disabled = false;
+    }
+  });
+  await cargar(enviar ? 'ENVIABLES' : '');
+}
+
+function tarjetaEditorial(p) {
+  const enviable = p.estado === 'BORRADOR' || p.estado === 'RECHAZADA';
+  return `
+    <article class="tarjeta-revision">
+      <header><h3>${h(p.espanol)}</h3>${estadoChip(p.estado)}</header>
+      <div class="meta">
+        <span>Lengua: ${h(p.lengua)}</span><span>Categoría: ${h(p.categoria)}</span>
+        <span>Creado por: ${h(p.creadoPor || 'registro anterior')}</span>
+        <span>Última modificación: ${h(p.modificadoPor || '—')} · ${fecha(p.fechaModificacion)}</span>
+        ${p.revisadoPor ? `<span>Revisado por: ${h(p.revisadoPor)} · ${fecha(p.fechaRevision)}</span>` : ''}
+      </div>
+      ${p.estado === 'RECHAZADA' && p.observacionesRevision ? `<div class="observacion"><strong>Observaciones de revisión:</strong> ${h(p.observacionesRevision)}</div>` : ''}
+      <div class="acciones">
+        ${enviable && ['EDITOR', 'SUPER_USUARIO'].includes(usuario.rol) ? `<button class="boton boton-amarillo boton-peque" type="button" data-enviar="${h(p.palabraId)}">Enviar a revisión</button>` : ''}
+        <a class="boton boton-borde boton-peque" href="/admin.html">Editar</a>
+        <button class="boton boton-borde boton-peque" type="button" data-historial="${h(p.palabraId)}">Historial</button>
+      </div>
+    </article>`;
+}
+
+async function verHistorial(id) {
+  const historial = await App.request(`/api/editorial/palabras/${encodeURIComponent(id)}/historial`);
+  mostrarDialogo('Historial de cambios', historial.length
+    ? `<ul class="lista">${historial.map(r => `
+        <li><div class="lista-texto"><strong>${h(r.accion.replaceAll('_', ' '))}</strong>
+        <small>${h(r.usuarioCorreo)} (${h(r.usuarioRol)}) · ${fecha(r.fecha)}</small>
+        ${r.observaciones ? `<small>${h(r.observaciones)}</small>` : ''}</div>
+        ${r.estadoNuevo ? estadoChip(r.estadoNuevo) : ''}</li>`).join('')}</ul>`
+    : vacio('Esta palabra no tiene historial editorial (registro anterior al flujo de revisión).'));
+}
+
+// =====================================================================
+// PROPUESTAS TERRITORIALES (EDITOR propone)
+// =====================================================================
+
+async function renderPropuestas(contenedor) {
+  contenedor.innerHTML = encabezado('Proponer cambios territoriales',
+      'Propón correcciones o nuevos datos de departamentos, pueblos, lenguas o relaciones territoriales. Un administrador las revisa antes de aplicarlas en los catálogos.') + `
+    <div class="rejilla">
+      <section class="bloque">
+        <h2>Nueva propuesta</h2>
+        <form class="formulario" id="propuestaFormulario">
+          <div class="campo"><label for="pTipo">Tipo</label>
+            <select id="pTipo" name="tipo" required>
+              <option value="RELACION">Relación territorial (departamento · pueblo · lengua)</option>
+              <option value="PUEBLO">Pueblo o comunidad</option>
+              <option value="LENGUA">Lengua</option>
+              <option value="DEPARTAMENTO">Departamento</option>
+            </select></div>
+          <div class="campo"><label for="pDescripcion">Descripción del cambio</label>
+            <textarea id="pDescripcion" name="descripcion" required maxlength="3000"></textarea></div>
+          <div class="fila">
+            <div class="campo"><label for="pFuente">Fuente</label><input id="pFuente" name="fuenteNombre" maxlength="300"></div>
+            <div class="campo"><label for="pUrl">URL de la fuente</label><input id="pUrl" name="fuenteUrl" type="url" maxlength="1000"></div>
+          </div>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Enviar propuesta</button></div>
+        </form>
+      </section>
+      <section class="bloque"><h2>${usuario.rol === 'EDITOR' ? 'Mis propuestas' : 'Propuestas registradas'}</h2><div id="listaPropuestas"></div></section>
+    </div>`;
+
+  const cargar = async () => {
+    const propuestas = await App.request('/api/editorial/propuestas-territoriales');
+    document.getElementById('listaPropuestas').innerHTML = propuestas.length ? `<ul class="lista">${propuestas.map(p => `
+      <li><div class="lista-texto"><strong>${h(p.tipo)}</strong><small>${h(p.descripcion)}</small>
+      <small>${fecha(p.fechaPropuesta)}${p.revisadoPor ? ` · revisada por ${h(p.revisadoPor)}` : ''}</small>
+      ${p.observacionesRevision ? `<small>Observaciones: ${h(p.observacionesRevision)}</small>` : ''}</div>
+      ${estadoChip(p.estado)}</li>`).join('')}</ul>` : vacio('Aún no hay propuestas.');
+  };
+  document.getElementById('propuestaFormulario').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request('/api/editorial/propuestas-territoriales', {method: 'POST', body: JSON.stringify(datosFormulario(event.target))});
+      event.target.reset();
+      App.toast('Propuesta enviada para revisión.');
+      await cargar();
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+  await cargar();
+}
+
+// =====================================================================
+// APROBACIONES (ADMINISTRADOR, SUPER_USUARIO)
+// =====================================================================
+
+async function renderAprobaciones(contenedor) {
+  contenedor.innerHTML = encabezado('Solicitudes y flujo',
+      'Aprueba o rechaza el contenido enviado a revisión y las propuestas territoriales. No puedes revisar contenido en el que participaste; para rechazar debes escribir observaciones.') + `
+    <div id="zonaAprobaciones">
+      <section class="bloque"><h2>Contenido en revisión</h2><div id="listaRevision"></div></section>
+      <section class="bloque"><h2>Propuestas territoriales</h2><div id="listaPropuestasRevision"></div></section>
+    </div>`;
+
+  const cargarPalabras = async () => {
+    const palabras = await App.request('/api/editorial/palabras?estado=EN_REVISION');
+    document.getElementById('listaRevision').innerHTML = palabras.length ? palabras.map(p => `
+      <article class="tarjeta-revision" data-palabra="${h(p.palabraId)}">
+        <header><h3>${h(p.espanol)}</h3>${estadoChip(p.estado)}</header>
+        <div class="meta"><span>Lengua: ${h(p.lengua)}</span><span>Creado por: ${h(p.creadoPor || '—')}</span>
+          <span>Modificado por: ${h(p.modificadoPor || '—')} · ${fecha(p.fechaModificacion)}</span></div>
+        <div class="detalle-palabra hidden" data-detalle></div>
+        <div class="campo"><label>Observaciones de revisión</label><textarea data-observaciones maxlength="2000" placeholder="Obligatorias para rechazar"></textarea></div>
+        <div class="acciones">
+          <button class="boton boton-principal boton-peque" type="button" data-decision="APROBAR">Aprobar y publicar</button>
+          <button class="boton boton-peligro boton-peque" type="button" data-decision="RECHAZAR">Rechazar</button>
+          <button class="boton boton-borde boton-peque" type="button" data-ver>Ver contenido</button>
+          <button class="boton boton-borde boton-peque" type="button" data-historial="${h(p.palabraId)}">Historial</button>
+        </div>
+      </article>`).join('') : vacio('No hay contenido esperando revisión.');
+  };
+
+  const cargarPropuestas = async () => {
+    const propuestas = await App.request('/api/editorial/propuestas-territoriales');
+    const ordenadas = [...propuestas].sort((a, b) => (a.estado === 'PENDIENTE' ? -1 : 0) - (b.estado === 'PENDIENTE' ? -1 : 0));
+    document.getElementById('listaPropuestasRevision').innerHTML = ordenadas.length ? ordenadas.map(p => `
+      <article class="tarjeta-revision" data-propuesta="${h(p.id)}">
+        <header><h3>${h(p.tipo)}</h3>${estadoChip(p.estado)}</header>
+        <p style="margin:0">${h(p.descripcion)}</p>
+        <div class="meta"><span>Propuesta por: ${h(p.propuestoPor)} · ${fecha(p.fechaPropuesta)}</span>
+          ${p.fuenteNombre || p.fuenteUrl ? `<span>Fuente: ${h(p.fuenteNombre || '')} ${p.fuenteUrl ? `<a href="${h(p.fuenteUrl)}" target="_blank" rel="noopener noreferrer">${h(p.fuenteUrl)}</a>` : ''}</span>` : ''}
+          ${p.revisadoPor ? `<span>Revisada por: ${h(p.revisadoPor)}</span>` : ''}</div>
+        ${p.estado === 'PENDIENTE' ? `
+          <div class="campo"><label>Observaciones</label><textarea data-observaciones maxlength="2000" placeholder="Obligatorias para rechazar"></textarea></div>
+          <div class="acciones">
+            <button class="boton boton-principal boton-peque" type="button" data-decision-propuesta="APROBAR">Aprobar</button>
+            <button class="boton boton-peligro boton-peque" type="button" data-decision-propuesta="RECHAZAR">Rechazar</button>
+          </div>` : (p.observacionesRevision ? `<small>Observaciones: ${h(p.observacionesRevision)}</small>` : '')}
+      </article>`).join('') : vacio('No hay propuestas territoriales.');
+  };
+
+  document.getElementById('zonaAprobaciones').addEventListener('click', async event => {
+    const tarjeta = event.target.closest('.tarjeta-revision');
+    if (!tarjeta) return;
+    const observaciones = tarjeta.querySelector('[data-observaciones]')?.value.trim() || null;
+
+    const historial = event.target.closest('[data-historial]');
+    if (historial) return verHistorial(historial.dataset.historial);
+
+    if (event.target.closest('[data-ver]')) {
+      const detalle = tarjeta.querySelector('[data-detalle]');
+      if (!detalle.classList.contains('hidden')) return detalle.classList.add('hidden');
+      const p = await App.request(`/api/diccionario/palabras/${tarjeta.dataset.palabra}`);
+      detalle.innerHTML = `<strong>Significado:</strong> ${h(p.significado)}<br>
+        <strong>Traducciones:</strong> ${h((p.traducciones || []).map(t => t.traduccion).join(', ') || '—')}<br>
+        <strong>Ejemplos:</strong> ${h((p.ejemplos || []).join(' · ') || '—')}<br>
+        <strong>Pueblo o comunidad:</strong> ${h(p.puebloComunidad || '—')} · <strong>Región:</strong> ${h(p.region || '—')}
+        ${(p.audios || []).map(a => `<audio controls preload="none" src="${h(a.urlAudio)}" style="width:100%;margin-top:8px"></audio>`).join('')}`;
+      return detalle.classList.remove('hidden');
+    }
+
+    const decision = event.target.closest('[data-decision]');
+    const decisionPropuesta = event.target.closest('[data-decision-propuesta]');
+    if (!decision && !decisionPropuesta) return;
+    const valor = decision ? decision.dataset.decision : decisionPropuesta.dataset.decisionPropuesta;
+    if (valor === 'RECHAZAR' && !observaciones) {
+      App.toast('Escribe las observaciones de revisión para rechazar.');
+      tarjeta.querySelector('[data-observaciones]')?.focus();
+      return;
+    }
+    try {
+      if (decision) {
+        await App.request(`/api/editorial/palabras/${tarjeta.dataset.palabra}/revision`, {
+          method: 'POST', body: JSON.stringify({decision: valor, observaciones})
+        });
+        App.toast(valor === 'APROBAR' ? 'Contenido aprobado y publicado.' : 'Contenido devuelto con observaciones.');
+        await cargarPalabras();
+      } else {
+        await App.request(`/api/editorial/propuestas-territoriales/${tarjeta.dataset.propuesta}/revision`, {
+          method: 'PATCH', body: JSON.stringify({decision: valor, observaciones})
+        });
+        App.toast(valor === 'APROBAR' ? 'Propuesta aprobada.' : 'Propuesta rechazada.');
+        await cargarPropuestas();
+      }
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+
+  await Promise.all([cargarPalabras(), cargarPropuestas()]);
+}
+
+// =====================================================================
+// CUENTAS (ADMINISTRADOR limitado, SUPER_USUARIO)
+// =====================================================================
+
+async function renderCuentas(contenedor, gestion) {
+  const cuentas = await App.request('/api/admin/cuentas');
+  const esSuper = usuario.rol === 'SUPER_USUARIO';
+  const porRol = cuentas.reduce((acc, c) => ({...acc, [c.rol]: (acc[c.rol] || 0) + 1}), {});
+
+  contenedor.innerHTML = encabezado(gestion ? 'Cuentas' : 'Usuarios',
+      esSuper
+        ? 'Como superusuario gestionas todas las cuentas. La creación de cuentas y la asignación de roles administrativos se hace en «Usuarios y permisos».'
+        : 'Como administrador gestionas solo cuentas USUARIO y EDITOR. No puedes modificar tu propia cuenta ni asignar roles administrativos.',
+      esSuper ? '<a class="boton boton-principal" href="/usuarios.html">Usuarios y permisos</a>' : '') + `
+    <section class="estadisticas">
+      ${Object.entries(porRol).map(([rol, total]) => `<div class="estadistica"><span>${h(ROL_NOMBRE[rol] || rol)}</span><strong>${total}</strong></div>`).join('')}
+      <div class="estadistica"><span>Inactivas</span><strong>${cuentas.filter(c => !c.activo).length}</strong></div>
+    </section>
+    <section class="bloque">
+      <div class="acciones" style="margin-bottom:12px"><div class="campo" style="flex:1"><label for="filtroCuentas">Buscar</label><input id="filtroCuentas" placeholder="Nombre o correo"></div></div>
+      <div class="tabla-envoltura"><table>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registro</th>${gestion ? '<th>Acciones</th>' : ''}</tr></thead>
+        <tbody id="tablaCuentas"></tbody>
+      </table></div>
+    </section>`;
+
+  const gestionable = c => c.correo.toLowerCase() !== usuario.correo.toLowerCase()
+    && c.rol !== 'SUPER_USUARIO' && (esSuper || ['USUARIO', 'EDITOR'].includes(c.rol));
+
+  const pintar = () => {
+    const filtro = document.getElementById('filtroCuentas').value.trim().toLowerCase();
+    const filas = cuentas.filter(c => !filtro || `${c.nombre} ${c.correo}`.toLowerCase().includes(filtro));
+    document.getElementById('tablaCuentas').innerHTML = filas.map(c => `
+      <tr data-cuenta="${h(c.id)}">
+        <td>${h(c.nombre)}</td><td>${h(c.correo)}</td><td>${h(c.rol)}</td>
+        <td>${estadoChip(c.activo ? 'ACTIVA' : 'INACTIVA')}</td><td><small>${fecha(c.fechaRegistro)}</small></td>
+        ${gestion ? `<td>${gestionable(c) ? `<div class="acciones">
+            ${['USUARIO', 'EDITOR'].includes(c.rol) ? `<select data-rol aria-label="Rol de ${h(c.nombre)}">
+              ${['USUARIO', 'EDITOR'].map(r => `<option value="${r}" ${r === c.rol ? 'selected' : ''}>${r}</option>`).join('')}
+            </select><button class="boton boton-borde boton-peque" type="button" data-guardar-rol>Cambiar rol</button>` : ''}
+            <button class="boton ${c.activo ? 'boton-peligro' : 'boton-principal'} boton-peque" type="button" data-activo="${!c.activo}">${c.activo ? 'Desactivar' : 'Activar'}</button>
+          </div>` : `<small>${c.correo.toLowerCase() === usuario.correo.toLowerCase() ? 'Tu cuenta' : 'Gestión reservada'}</small>`}</td>` : ''}
+      </tr>`).join('') || `<tr><td colspan="6">${vacio('Sin resultados.')}</td></tr>`;
+  };
+
+  document.getElementById('filtroCuentas').addEventListener('input', pintar);
+  document.getElementById('tablaCuentas').addEventListener('click', async event => {
+    const fila = event.target.closest('[data-cuenta]');
+    if (!fila) return;
+    const id = fila.dataset.cuenta;
+    try {
+      let actualizada = null;
+      if (event.target.closest('[data-guardar-rol]')) {
+        const rol = fila.querySelector('[data-rol]').value;
+        actualizada = await App.request(`/api/admin/cuentas/${id}/rol`, {method: 'PATCH', body: JSON.stringify({rol})});
+        App.toast('Rol actualizado.');
+      }
+      const activo = event.target.closest('[data-activo]');
+      if (activo) {
+        if (activo.dataset.activo === 'false' && !await confirmar({titulo: 'Confirmar desactivación',
+            texto: '¿Está seguro de desactivar la cuenta del usuario seleccionado? El usuario no podrá iniciar sesión hasta que se reactive.',
+            boton: 'Desactivar'})) return;
+        actualizada = await App.request(`/api/admin/cuentas/${id}/estado`, {method: 'PATCH', body: JSON.stringify({activo: activo.dataset.activo === 'true'})});
+        App.toast(actualizada.activo ? 'Cuenta activada.' : 'Cuenta desactivada.');
+      }
+      if (actualizada) {
+        const indice = cuentas.findIndex(c => String(c.id) === String(id));
+        cuentas[indice] = actualizada;
+        pintar();
+      }
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+  pintar();
+}
+
+// =====================================================================
+// MATRIZ DE PERMISOS
+// =====================================================================
+
+function renderPermisos(contenedor) {
+  const S = '<span class="si">Sí</span>', N = '<span class="no">No</span>';
+  const P = texto => `<span class="parcial">${texto}</span>`;
+  const filas = [
+    ['Consultar diccionario, buscar palabras, escuchar audios y consultar fichas', S, S, S, S],
+    ['Favoritos e historial personal', S, N, N, N],
+    ['Crear y editar contenido', N, S, P('Sí (publicación directa)'), S],
+    ['Enviar a revisión', N, S, N, S],
+    ['Aprobar o rechazar publicaciones', N, P('No (ni las propias)'), P('Sí, salvo las propias'), P('Sí, salvo las propias')],
+    ['Gestionar catálogos territoriales y lenguas', N, P('Solo proponer'), S, S],
+    ['Usuarios y roles', N, N, P('Limitado: USUARIO y EDITOR'), S],
+    ['Configuración crítica y seguridad', N, N, N, S],
+    ['Auditoría', N, N, S, S],
+    ['Respaldos', N, N, N, S],
+    ['Descargar ficha PDF', S, N, N, N]
+  ];
+  contenedor.innerHTML = encabezado('Roles y permisos autorizados',
+      'Matriz aplicada en el backend. Los permisos no se heredan entre roles y un administrador no puede elevar sus propios privilegios.') + `
+    <section class="bloque"><div class="tabla-envoltura"><table>
+      <thead><tr><th>Funcionalidad</th><th>USUARIO</th><th>EDITOR</th><th>ADMINISTRADOR</th><th>SUPER_USUARIO</th></tr></thead>
+      <tbody>${filas.map(f => `<tr><td>${h(f[0])}</td>${f.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></section>`;
+}
+
+// =====================================================================
+// CONFIGURACION OPERATIVA (ADMINISTRADOR)
+// =====================================================================
+
+function renderOperativa(contenedor) {
+  contenedor.innerHTML = encabezado('Configuración operativa',
+      'Funciones operativas permitidas al administrador. La configuración crítica (seguridad, secretos y respaldos) está reservada al SUPER_USUARIO.') + `
+    <section class="bloque">${accesos([
+      ['✉', 'Moderación de sugerencias', 'Aprobar o descartar aportes de usuarios.', '/admin.html#sugerencias'],
+      ['◎', 'Lenguas', 'Registrar y actualizar lenguas.', '/admin.html#idiomas'],
+      ['▦', 'Catálogos territoriales', 'Departamentos, pueblos y relaciones.', '#catalogos'],
+      ['☰', 'Cuentas', 'Activar o desactivar cuentas autorizadas.', '#cuentas'],
+      ['⇄', 'Solicitudes y flujo', 'Revisión editorial.', '#aprobaciones']
+    ])}</section>`;
+}
+
+// =====================================================================
+// CATALOGOS (ADMINISTRADOR, SUPER_USUARIO)
+// =====================================================================
+
+async function renderCatalogos(contenedor, sub) {
+  const pestanas = [['departamentos', 'Departamentos'], ['pueblos', 'Pueblos y comunidades'], ['relaciones', 'Relaciones territoriales'], ['imagenes', 'Imágenes']];
+  const activa = pestanas.some(([clave]) => clave === sub) ? sub : 'departamentos';
+  contenedor.innerHTML = encabezado('Catálogos', 'Catálogos territoriales del diccionario. Los datos nuevos deben indicar su fuente documental.') + `
+    <div class="pestanas">${pestanas.map(([clave, texto]) => `<a class="pestana ${clave === activa ? 'activa' : ''}" href="#catalogos/${clave}">${texto}</a>`).join('')}</div>
+    <div id="catalogoContenido"></div>`;
+  const destino = document.getElementById('catalogoContenido');
+  if (activa === 'departamentos') return catalogoDepartamentos(destino);
+  if (activa === 'pueblos') return catalogoPueblos(destino);
+  if (activa === 'relaciones') return catalogoRelaciones(destino);
+  return catalogoImagenes(destino);
+}
+
+async function catalogoDepartamentos(destino) {
+  const [departamentos, regiones] = await Promise.all([
+    App.request('/api/diccionario/departamentos/catalogo'),
+    App.request('/api/diccionario/regiones-naturales')
+  ]);
+  destino.innerHTML = `
+    <div class="rejilla">
+      <section class="bloque"><h2>Departamentos (${departamentos.length})</h2><div class="tabla-envoltura"><table>
+        <thead><tr><th>DANE</th><th>Nombre</th><th>Tipo</th><th>Regiones</th></tr></thead>
+        <tbody>${departamentos.map(d => `<tr><td>${h(d.codigoDane || '—')}</td><td>${h(d.nombre)}</td>
+          <td><small>${h(d.tipoEntidad === 'DISTRITO_CAPITAL' ? 'Distrito capital' : 'Departamento')}</small></td><td><small>${h(d.regiones.join(', '))}</small></td></tr>`).join('')}</tbody>
+      </table></div></section>
+      <section class="bloque"><h2>Registrar departamento</h2>
+        <form class="formulario" id="formDepartamento">
+          <div class="campo"><label for="dNombre">Nombre</label><input id="dNombre" name="nombre" required maxlength="120"></div>
+          <div class="campo"><label for="dRegiones">Regiones naturales</label>
+            <select id="dRegiones" name="regionIds" multiple required>${regiones.map(r => `<option value="${h(r.id)}">${h(r.nombre)}</option>`).join('')}</select></div>
+          <div class="campo"><label for="dDescripcion">Descripción geográfica</label><textarea id="dDescripcion" name="descripcionGeografica" maxlength="3000"></textarea></div>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Registrar</button></div>
+        </form></section>
+    </div>`;
+  document.getElementById('formDepartamento').addEventListener('submit', async event => {
+    event.preventDefault();
+    const datos = datosFormulario(event.target);
+    datos.regionIds = [...document.getElementById('dRegiones').selectedOptions].map(o => Number(o.value));
+    try {
+      await App.request('/api/admin/departamentos', {method: 'POST', body: JSON.stringify(datos)});
+      App.toast('Departamento registrado.');
+      await catalogoDepartamentos(destino);
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+async function catalogoPueblos(destino) {
+  const pueblos = await App.request('/api/diccionario/pueblos-comunidades/catalogo');
+  destino.innerHTML = `
+    <div class="rejilla">
+      <section class="bloque"><h2>Pueblos y comunidades (${pueblos.length})</h2><div class="tabla-envoltura"><table>
+        <thead><tr><th>Nombre</th><th>Tipo</th><th>Fuente</th></tr></thead>
+        <tbody>${pueblos.map(p => `<tr><td>${h(p.nombre)}</td><td><small>${h(p.tipoDescripcion || '—')}</small></td>
+          <td><small>${p.fuenteUrl ? `<a href="${h(p.fuenteUrl)}" target="_blank" rel="noopener noreferrer">${h(p.fuenteNombre || 'Fuente')}</a>` : h(p.fuenteNombre || '—')}</small></td></tr>`).join('')}</tbody>
+      </table></div></section>
+      <section class="bloque"><h2>Registrar pueblo o comunidad</h2>
+        <form class="formulario" id="formPueblo">
+          <div class="campo"><label for="puNombre">Nombre</label><input id="puNombre" name="nombre" required maxlength="120"></div>
+          <div class="campo"><label for="puTipo">Tipo</label><select id="puTipo" name="tipo">
+            <option value="PUEBLO_INDIGENA">Pueblo indígena</option>
+            <option value="COMUNIDAD_LINGUISTICA">Comunidad lingüística</option>
+            <option value="OTRA_COMUNIDAD_CULTURAL">Otra comunidad cultural</option></select></div>
+          <div class="campo"><label for="puDescripcion">Descripción cultural</label><textarea id="puDescripcion" name="descripcionCultural" maxlength="5000"></textarea></div>
+          <div class="fila">
+            <div class="campo"><label for="puFuente">Fuente</label><input id="puFuente" name="fuenteNombre" maxlength="300"></div>
+            <div class="campo"><label for="puUrl">URL de la fuente</label><input id="puUrl" name="fuenteUrl" type="url" maxlength="1000"></div>
+          </div>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Registrar</button></div>
+        </form></section>
+    </div>`;
+  document.getElementById('formPueblo').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request('/api/admin/pueblos-comunidades', {method: 'POST', body: JSON.stringify(datosFormulario(event.target))});
+      App.toast('Pueblo o comunidad registrado.');
+      await catalogoPueblos(destino);
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+async function catalogoRelaciones(destino) {
+  const [relaciones, departamentos, pueblos, lenguas] = await Promise.all([
+    App.request('/api/diccionario/relaciones-territoriales'),
+    App.request('/api/diccionario/departamentos/catalogo'),
+    App.request('/api/diccionario/pueblos-comunidades/catalogo'),
+    App.request('/api/diccionario/lenguas')
+  ]);
+  const opciones = lista => lista.map(x => `<option value="${h(x.id)}">${h(x.nombre)}</option>`).join('');
+  destino.innerHTML = `
+    <div class="rejilla">
+      <section class="bloque"><h2>Relaciones (${relaciones.length})</h2><div class="tabla-envoltura"><table>
+        <thead><tr><th>Departamento</th><th>Pueblo o comunidad</th><th>Lengua</th><th>Fuente</th></tr></thead>
+        <tbody>${relaciones.map(r => `<tr><td>${h(r.departamento)}</td><td>${h(r.puebloComunidad)}</td><td>${h(r.lengua)}</td>
+          <td><small>${r.fuenteUrl ? `<a href="${h(r.fuenteUrl)}" target="_blank" rel="noopener noreferrer">${h(r.fuenteNombre || 'Fuente')}</a>` : h(r.fuenteNombre || '—')}</small></td></tr>`).join('')}</tbody>
+      </table></div></section>
+      <section class="bloque"><h2>Registrar relación</h2>
+        <form class="formulario" id="formRelacion">
+          <div class="campo"><label for="rDep">Departamento</label><select id="rDep" name="departamentoId" required>${opciones(departamentos)}</select></div>
+          <div class="campo"><label for="rPue">Pueblo o comunidad</label><select id="rPue" name="puebloComunidadId" required>${opciones(pueblos)}</select></div>
+          <div class="campo"><label for="rLen">Lengua</label><select id="rLen" name="lenguaId" required>${opciones(lenguas)}</select></div>
+          <div class="fila">
+            <div class="campo"><label for="rFuente">Fuente</label><input id="rFuente" name="fuenteNombre" maxlength="300"></div>
+            <div class="campo"><label for="rUrl">URL de la fuente</label><input id="rUrl" name="fuenteUrl" type="url" maxlength="1000"></div>
+          </div>
+          <div class="campo"><label for="rObs">Observaciones</label><textarea id="rObs" name="observaciones" maxlength="5000"></textarea></div>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Registrar</button></div>
+        </form></section>
+    </div>`;
+  document.getElementById('formRelacion').addEventListener('submit', async event => {
+    event.preventDefault();
+    const datos = datosFormulario(event.target);
+    ['departamentoId', 'puebloComunidadId', 'lenguaId'].forEach(c => { datos[c] = Number(datos[c]); });
+    try {
+      await App.request('/api/admin/relaciones-territoriales', {method: 'POST', body: JSON.stringify(datos)});
+      App.toast('Relación territorial registrada.');
+      await catalogoRelaciones(destino);
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+async function catalogoImagenes(destino, tipo = 'PUEBLO') {
+  const elementos = await App.request(`/api/admin/catalogo/imagenes/${tipo}`);
+  destino.innerHTML = `
+    <section class="bloque">
+      <div class="pestanas">
+        <button class="pestana ${tipo === 'PUEBLO' ? 'activa' : ''}" type="button" data-tipo-imagen="PUEBLO">Pueblos</button>
+        <button class="pestana ${tipo === 'REGION' ? 'activa' : ''}" type="button" data-tipo-imagen="REGION">Regiones</button>
+      </div>
+      <p class="nota">Solo se aceptan imágenes JPG, PNG o WEBP válidas y autorizadas, con su fuente o autoría.</p>
+      ${elementos.map(e => `
+        <div class="imagen-catalogo">
+          ${e.imagenUrl ? `<img src="${h(e.imagenUrl)}" alt="${h(e.descripcion || e.nombre)}">` : '<div class="sin-imagen">Sin imagen</div>'}
+          <form class="formulario" data-entidad="${h(e.entidadId)}">
+            <strong>${h(e.nombre)}</strong>
+            <div class="fila">
+              <div class="campo"><label>Imagen</label><input type="file" name="imagen" accept="image/jpeg,image/png,image/webp" required></div>
+              <div class="campo"><label>Descripción</label><input name="descripcion" maxlength="500" value="${h(e.descripcion)}"></div>
+            </div>
+            <div class="fila">
+              <div class="campo"><label>Fuente o autoría</label><input name="fuenteNombre" maxlength="300" value="${h(e.fuenteNombre)}"></div>
+              <div class="campo"><label>URL de la fuente</label><input name="fuenteUrl" type="url" maxlength="1000" value="${h(e.fuenteUrl)}"></div>
+            </div>
+            <div class="acciones"><button class="boton boton-borde boton-peque" type="submit">Subir imagen</button></div>
+          </form>
+        </div>`).join('') || vacio('No hay elementos en este catálogo.')}
+    </section>`;
+  destino.querySelectorAll('[data-tipo-imagen]').forEach(b => b.addEventListener('click', () => catalogoImagenes(destino, b.dataset.tipoImagen)));
+  destino.querySelectorAll('form[data-entidad]').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request(`/api/admin/catalogo/imagenes/${tipo}/${form.dataset.entidad}`, {method: 'POST', body: new FormData(form)});
+      App.toast('Imagen guardada.');
+      await catalogoImagenes(destino, tipo);
+    } catch (error) {
+      App.toast(error.message);
+    }
+  }));
+}
+
+// =====================================================================
+// AUDITORIA (ADMINISTRADOR, SUPER_USUARIO) — solo lectura
+// =====================================================================
+
+async function renderAuditoria(contenedor) {
+  const registros = await App.request('/api/admin/auditoria');
+  contenedor.innerHTML = encabezado('Auditoría y registros',
+      'Registros de cuentas, moderación de sugerencias y flujo editorial. Son de solo lectura: no se pueden modificar ni eliminar.') + `
+    <section class="bloque">
+      <div class="acciones" style="margin-bottom:12px">
+        <div class="campo" style="flex:1"><label for="filtroAuditoria">Filtrar</label><input id="filtroAuditoria" placeholder="Acción, persona u objetivo"></div>
+        <div class="campo"><label for="origenAuditoria">Origen</label><select id="origenAuditoria"><option value="">Todos</option>
+          ${[...new Set(registros.map(r => r.origen))].map(o => `<option>${h(o)}</option>`).join('')}</select></div>
+      </div>
+      <div class="tabla-envoltura"><table>
+        <thead><tr><th>Fecha</th><th>Origen</th><th>Acción</th><th>Realizada por</th><th>Objetivo</th><th>Detalle</th></tr></thead>
+        <tbody id="tablaAuditoria"></tbody></table></div>
+    </section>`;
+  const pintar = () => {
+    const texto = document.getElementById('filtroAuditoria').value.trim().toLowerCase();
+    const origen = document.getElementById('origenAuditoria').value;
+    const filas = registros.filter(r => (!origen || r.origen === origen)
+      && (!texto || `${r.accion} ${r.actor} ${r.objetivo} ${r.detalle}`.toLowerCase().includes(texto)));
+    document.getElementById('tablaAuditoria').innerHTML = filas.map(r => `
+      <tr><td><small>${fecha(r.fecha)}</small></td><td>${h(r.origen)}</td><td>${h(r.accion.replaceAll('_', ' '))}</td>
+      <td>${h(r.actor)}</td><td>${h(r.objetivo)}</td><td><small>${h(r.detalle || '')}</small></td></tr>`).join('')
+      || `<tr><td colspan="6">${vacio('Sin registros.')}</td></tr>`;
+  };
+  document.getElementById('filtroAuditoria').addEventListener('input', pintar);
+  document.getElementById('origenAuditoria').addEventListener('change', pintar);
+  pintar();
+}
+
+// =====================================================================
+// SEGURIDAD, SISTEMA, RESPALDOS Y REPORTES
+// =====================================================================
+
+async function renderSeguridad(contenedor) {
+  const esSuper = usuario.rol === 'SUPER_USUARIO';
+  const [resumen, sistema] = await Promise.all([
+    App.request('/api/panel/resumen'),
+    esSuper ? App.request('/api/super/sistema') : Promise.resolve(null)
+  ]);
+  const politicas = [
+    ['Autenticación con JWT', 'Cada petición privada requiere un token de sesión válido.'],
+    ['Permisos verificados en el backend', 'Sin sesión: 401. Sin permiso: 403. Ocultar botones no es la única protección.'],
+    ['Sin herencia automática de permisos', 'Favoritos, historial y fichas PDF son exclusivos del rol USUARIO.'],
+    ['Revisión editorial', 'Nadie aprueba contenido que creó o modificó.'],
+    ['Escalada de privilegios bloqueada', 'Un administrador no modifica superusuarios ni su propia cuenta.'],
+    ['Secreto del microservicio de reportes', 'Se envía solo de servidor a servidor; nunca llega al navegador.']
+  ];
+  contenedor.innerHTML = encabezado(esSuper ? 'Seguridad' : 'Seguridad y control', 'Estado de los controles de acceso del sistema.') + `
+    <section class="estadisticas">
+      <div class="estadistica ${resumen.cuentasInactivas ? 'alerta' : ''}"><span>Cuentas inactivas</span><strong>${h(resumen.cuentasInactivas)}</strong></div>
+      <div class="estadistica"><span>Registros de auditoría</span><strong>${h(resumen.registrosAuditoria)}</strong></div>
+      ${sistema ? `<div class="estadistica ${sistema.tokenInternoConfigurado ? '' : 'alerta'}"><span>Token interno de reportes</span><strong style="font-size:20px">${sistema.tokenInternoConfigurado ? 'Configurado' : 'Sin configurar'}</strong></div>
+      <div class="estadistica"><span>Duración de la sesión</span><strong>${h(sistema.jwtExpiracionMinutos)}<small> min</small></strong></div>` : ''}
+    </section>
+    <section class="bloque"><h2>Controles activos</h2><ul class="lista">
+      ${politicas.map(([t, d]) => `<li><div class="lista-texto"><strong>${h(t)}</strong><small>${h(d)}</small></div>${estadoChip('ACTIVA')}</li>`).join('')}
+    </ul>${esSuper ? '' : '<p class="nota">La configuración crítica de seguridad está reservada al SUPER_USUARIO.</p>'}</section>`;
+}
+
+async function renderSistema(contenedor) {
+  const sistema = await App.request('/api/super/sistema');
+  const etiquetas = {
+    jwtExpiracionMinutos: 'Duración de la sesión (minutos)',
+    microservicioReportesUrl: 'URL del microservicio de reportes',
+    tokenInternoConfigurado: 'Token interno configurado (≥ 32 caracteres)',
+    esquemaBaseDatos: 'Estrategia del esquema (Hibernate ddl-auto)',
+    versionJava: 'Versión de Java'
+  };
+  contenedor.innerHTML = encabezado('Configuración', 'Configuración vigente del sistema (solo lectura). Los secretos nunca se muestran: se configuran mediante variables de entorno en el servidor.') + `
+    <section class="bloque"><dl class="clave-valor">
+      ${Object.entries(sistema).map(([clave, valor]) => `<dt>${h(etiquetas[clave] || clave)}</dt><dd>${typeof valor === 'boolean' ? (valor ? 'Sí' : 'No') : h(valor)}</dd>`).join('')}
+    </dl></section>
+    <p class="nota">Para cambiar estos valores, actualiza las variables de entorno (por ejemplo <strong>JWT_SECRET</strong> o <strong>MICROSERVICIO_REPORTES_TOKEN</strong>) y reinicia los servicios.</p>`;
+}
+
+function renderRespaldos(contenedor) {
+  contenedor.innerHTML = encabezado('Respaldos', 'Exportación de solo lectura del catálogo y del diccionario.') + `
+    <div class="rejilla">
+      <section class="bloque">
+        <h2>Respaldo del catálogo (JSON)</h2>
+        <p>Incluye regiones, departamentos, pueblos y comunidades, lenguas, relaciones territoriales y palabras con traducciones y ejemplos.</p>
+        <button class="boton boton-principal" type="button" id="descargarRespaldo">Descargar respaldo</button>
+      </section>
+      <section class="bloque">
+        <h2>Respaldo completo de la base de datos</h2>
+        <p class="nota">El respaldo completo de MySQL se realiza en el servidor con <strong>mysqldump</strong> (ver README). Por seguridad, la restauración no se ejecuta desde la web: es una operación destructiva que debe hacerse de forma controlada.</p>
+      </section>
+    </div>`;
+  document.getElementById('descargarRespaldo').addEventListener('click', async event => {
+    const boton = event.currentTarget;
+    boton.disabled = true;
+    try {
+      const respuesta = await fetch('/api/super/respaldos/catalogo', {
+        headers: {Authorization: `Bearer ${sessionStorage.getItem('authToken')}`}
+      });
+      if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
+      const archivo = await respuesta.blob();
+      const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('content-disposition') || '')?.[1] || 'respaldo-catalogo.json';
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(archivo);
+      enlace.download = nombre;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+      App.toast('Respaldo descargado.');
+    } catch (error) {
+      App.toast(`No se pudo descargar el respaldo: ${error.message}`);
+    } finally {
+      boton.disabled = false;
+    }
+  });
+}
+
+async function renderReportes(contenedor) {
+  const [resumen, palabras, propuestas] = await Promise.all([
+    App.request('/api/panel/resumen'),
+    App.request('/api/editorial/palabras'),
+    App.request('/api/editorial/propuestas-territoriales')
+  ]);
+  const contar = (lista, clave) => lista.reduce((acc, x) => ({...acc, [x[clave]]: (acc[x[clave]] || 0) + 1}), {});
+  const barras = (datos, etiquetas) => {
+    const maximo = Math.max(1, ...Object.values(datos));
+    return `<div class="barras">${Object.entries(etiquetas).map(([clave, texto]) => `
+      <div class="barra-dato"><span>${h(texto)}</span><div class="pista"><div class="relleno" style="width:${((datos[clave] || 0) / maximo) * 100}%"></div></div><strong>${datos[clave] || 0}</strong></div>`).join('')}</div>`;
+  };
+  contenedor.innerHTML = encabezado('Reportes administrativos', 'Indicadores generales del sistema calculados con los datos registrados.') + `
+    <div class="rejilla">
+      <section class="bloque"><h2>Contenido por estado editorial</h2>
+        ${barras(contar(palabras, 'estado'), {PUBLICADA: 'Publicadas', EN_REVISION: 'En revisión', BORRADOR: 'Borradores', RECHAZADA: 'Devueltas'})}</section>
+      <section class="bloque"><h2>Usuarios por rol</h2>
+        ${barras({USUARIO: resumen.usuarios - resumen.administradores - resumen.editores - resumen.superusuarios,
+                  EDITOR: resumen.editores, ADMINISTRADOR: resumen.administradores, SUPER_USUARIO: resumen.superusuarios},
+                 {USUARIO: 'Usuarios', EDITOR: 'Editores', ADMINISTRADOR: 'Administradores', SUPER_USUARIO: 'Superusuarios'})}</section>
+      <section class="bloque"><h2>Propuestas territoriales</h2>
+        ${barras(contar(propuestas, 'estado'), {PENDIENTE: 'Pendientes', APROBADA: 'Aprobadas', RECHAZADA: 'Rechazadas'})}</section>
+      <section class="bloque"><h2>Catálogo</h2><dl class="clave-valor">
+        <dt>Lenguas</dt><dd>${h(resumen.lenguas)}</dd>
+        <dt>Pueblos y comunidades</dt><dd>${h(resumen.pueblosComunidades)}</dd>
+        <dt>Departamentos</dt><dd>${h(resumen.departamentos)}</dd>
+        <dt>Regiones naturales</dt><dd>${h(resumen.regionesNaturales)}</dd>
+        <dt>Relaciones territoriales</dt><dd>${h(resumen.relacionesTerritoriales)}</dd>
+        <dt>Audios</dt><dd>${h(resumen.audiosAsociados)}</dd>
+      </dl></section>
+    </div>`;
+}

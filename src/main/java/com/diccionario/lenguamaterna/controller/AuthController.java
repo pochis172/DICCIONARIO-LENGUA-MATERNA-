@@ -5,10 +5,12 @@ import com.diccionario.lenguamaterna.dto.AuthDtos.LoginRequest;
 import com.diccionario.lenguamaterna.dto.AuthDtos.RegisterRequest;
 import com.diccionario.lenguamaterna.dto.AuthDtos.UsuarioResponse;
 
+import com.diccionario.lenguamaterna.security.JwtService;
 import com.diccionario.lenguamaterna.service.AuthService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.security.core.Authentication;
@@ -22,11 +24,14 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtService jwtService;
 
     public AuthController(
-            AuthService authService
+            AuthService authService,
+            JwtService jwtService
     ) {
         this.authService = authService;
+        this.jwtService = jwtService;
     }
 
 
@@ -70,12 +75,17 @@ public class AuthController {
     // LOGOUT EN JWT
     // Como JWT es stateless, el cliente debe eliminar el token.
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout() {
+    public ResponseEntity<Map<String, String>> logout(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
+    ) {
+        // El filtro JWT ya valido este token; se revoca en el servidor
+        // para que no pueda reutilizarse aunque alguien lo haya copiado.
+        jwtService.revocar(authorization.substring(7));
 
         return ResponseEntity.ok(
                 Map.of(
                         "mensaje",
-                        "Sesión cerrada. Elimina el token JWT del cliente."
+                        "Sesión cerrada."
                 )
         );
     }

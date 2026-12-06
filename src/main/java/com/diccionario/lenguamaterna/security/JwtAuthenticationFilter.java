@@ -80,6 +80,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 4. VALIDAR TOKEN
             jwtService.validarToken(token);
 
+            // Un token de una sesion cerrada ya no es valido.
+            if (jwtService.estaRevocado(token)) {
+                responderNoAutorizado(response);
+                return;
+            }
+
             // 5. OBTENER LA CUENTA ACTUAL PARA REVOCAR ROLES Y CUENTAS INACTIVAS
             String correo =
                     jwtService.extraerCorreo(token);

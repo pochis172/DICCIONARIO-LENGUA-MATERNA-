@@ -35,4 +35,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             @Param("rol") String rol,
             @Param("activo") Boolean activo
     );
+
+    long countByActivo(boolean activo);
+
+    long countByRolNombre(String rol);
+
+    java.util.List<Usuario> findAllByOrderByNombreAsc();
 }

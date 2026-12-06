@@ -91,7 +91,7 @@ public class DictionaryService {
                 || (puebloComunidad != null && !puebloComunidad.isBlank())
                 || regionId != null;
         if (!hasFilters) {
-            palabras = palabraRepository.findTop12ByOrderByIdDesc();
+            palabras = palabraRepository.ultimasPublicadas();
         } else {
             palabras = palabraRepository.filtrar(
                     q == null ? null : q.trim(),
@@ -106,7 +106,17 @@ public class DictionaryService {
 
     @Transactional(readOnly = true)
     public PalabraResponse obtener(Long id, Long usuarioId) {
+        return obtener(id, usuarioId, false);
+    }
+
+    /**
+     * @param incluirNoPublicadas true solo para roles editoriales (EDITOR,
+     *        ADMINISTRADOR, SUPER_USUARIO), que necesitan leer borradores.
+     */
+    @Transactional(readOnly = true)
+    public PalabraResponse obtener(Long id, Long usuarioId, boolean incluirNoPublicadas) {
         Palabra palabra = palabraRepository.findById(id)
+                .filter(p -> incluirNoPublicadas || p.estaPublicada())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Palabra no encontrada."));
         return toResponse(palabra, usuarioId);
     }

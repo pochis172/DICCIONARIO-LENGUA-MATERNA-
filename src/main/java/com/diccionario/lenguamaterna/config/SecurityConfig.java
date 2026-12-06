@@ -108,11 +108,9 @@ public class SecurityConfig {
                                 )
                                 .permitAll()
 
-                                // Diccionario publico
-                                .requestMatchers(
-                                        "/api/diccionario/**"
-                                )
-                                .permitAll()
+                                // El diccionario y los catalogos requieren sesion:
+                                // la portada publica solo presenta el proyecto.
+                                // (/api/diccionario/** queda cubierto por anyRequest().authenticated())
 
                                 // Audios publicos
                                 .requestMatchers(
@@ -126,6 +124,7 @@ public class SecurityConfig {
                                         "/*.html",
                                         "/css/**",
                                         "/js/**",
+                                        "/img/**",
                                         "/favicon.ico",
                                         "/error"
                                 )

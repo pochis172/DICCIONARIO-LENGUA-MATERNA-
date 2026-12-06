@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi espacio | Diccionario</title><link rel="stylesheet" href="/css/styles.css"></head>
 <body>
-<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark">DM</span><span class="brand-text">Diccionario Materno<small>Español → Lengua Materna</small></span></a><nav class="nav-links"><a href="/">Inicio</a><a data-admin-only class="hidden" href="/admin.html">Administración</a><a data-reportes-only class="hidden" href="/admin.html#reportes">Reportes PDF</a><a data-super-user-only class="hidden" href="/usuarios.html">Usuarios</a><button data-logout>Salir</button></nav></div></header>
+<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><img class="brand-logo" src="/img/logo.svg" alt="" width="62" height="44" /><span class="brand-text">Diccionario de Lenguas Maternas<small>de Colombia</small></span></a><nav class="nav-links"><a href="/panel.html">Mi panel</a><a href="/diccionario.html">Diccionario</a><a data-admin-only class="hidden" href="/admin.html">Administración</a><a data-reportes-only class="hidden" href="/diccionario.html#categorias">Fichas PDF</a><a data-super-user-only class="hidden" href="/usuarios.html">Usuarios</a><button data-logout>Salir</button></nav></div></header>
 <section class="page-header"><div class="container"><span class="eyebrow">Cuenta de usuario</span><h1>Mi espacio</h1><p class="muted">Favoritos, historial, sugerencias y configuración básica del perfil.</p></div></section>
 <main class="container dashboard">
   <aside class="sidebar">
     <button class="active" data-panel="resumen">Resumen</button>
-    <button data-panel="favoritos">Favoritos</button>
-    <button data-panel="historial">Historial</button>
+    <button data-panel="favoritos" data-usuario-only class="hidden">Favoritos</button>
+    <button data-panel="historial" data-usuario-only class="hidden">Historial</button>
     <button data-panel="sugerencias">Sugerencias</button>
     <button data-panel="cuenta">Mi cuenta</button>
   </aside>
@@ -45,7 +45,7 @@
         <h3>Acceso rápido</h3>
 
         <div class="actions" style="justify-content:flex-start">
-          <a class="btn btn-primary" href="/#diccionario">Buscar palabra</a>
+          <a class="btn btn-primary" href="/diccionario.html">Buscar palabra</a>
           <button class="btn btn-secondary" onclick="openPanel('sugerencias')">Sugerir palabra</button>
         </div>
       </div>

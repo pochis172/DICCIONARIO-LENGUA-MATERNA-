@@ -3,6 +3,7 @@ package com.diccionario.lenguamaterna.controller;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.LenguaResponse;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraResponse;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.RegionResponse;
+import com.diccionario.lenguamaterna.security.RolActual;
 import com.diccionario.lenguamaterna.service.DictionaryService;
 import com.diccionario.lenguamaterna.service.UserService;
 
@@ -94,7 +95,8 @@ public class DictionaryController {
 
         return dictionaryService.obtener(
                 id,
-                usuarioId
+                usuarioId,
+                RolActual.esEditorial(authentication)
         );
     }
 
@@ -127,14 +129,17 @@ public class DictionaryController {
     }
 
 
-    // OBTENER USUARIO OPCIONAL DESDE JWT
+    // OBTENER USUARIO DESDE JWT
+    // Historial y favoritos son recursos personales del rol USUARIO:
+    // para los demas roles no se registran ni se consultan.
     private Long obtenerUsuarioIdOpcional(
             Authentication authentication
     ) {
 
         if (authentication == null
                 || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
+                || authentication instanceof AnonymousAuthenticationToken
+                || !RolActual.es(authentication, RolActual.USUARIO)) {
 
             return null;
         }

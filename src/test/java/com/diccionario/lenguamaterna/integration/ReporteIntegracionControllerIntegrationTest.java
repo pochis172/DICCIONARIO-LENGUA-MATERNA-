@@ -70,28 +70,32 @@ class ReporteIntegracionControllerIntegrationTest {
     }
 
     @Test
-    void soloAdministradorYSuperUsuarioPuedenGenerarReportes()
+    void soloUsuarioPuedeGenerarReporteEnRutaAdministrativa()
             throws Exception {
 
         Palabra palabra = palabraRepository
                 .findAllByOrderByEspanolAsc()
                 .get(0);
 
+        reporte(USUARIO_CORREO, palabra)
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=reporte-palabra-" + palabra.getId() + ".pdf"
+                ))
+                .andExpect(content().bytes(PDF));
+
         for (String correo : new String[] {
+                EDITOR_CORREO,
                 ADMINISTRADOR_CORREO,
                 SUPER_USUARIO_CORREO
         }) {
             reporte(correo, palabra)
-                    .andExpect(status().isOk())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PDF))
-                    .andExpect(header().string(
-                            HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=reporte-palabra-" + palabra.getId() + ".pdf"
-                    ))
-                    .andExpect(content().bytes(PDF));
+                    .andExpect(status().isForbidden());
         }
 
-        verify(reporteMicroservicioClient, times(2))
+        verify(reporteMicroservicioClient, times(1))
                 .generarPdf(any(ReporteMicroservicioRequest.class));
     }
 
@@ -108,8 +112,9 @@ class ReporteIntegracionControllerIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         for (String correo : new String[] {
-                USUARIO_CORREO,
-                EDITOR_CORREO
+                EDITOR_CORREO,
+                ADMINISTRADOR_CORREO,
+                SUPER_USUARIO_CORREO
         }) {
             mockMvc.perform(
                             get(path)

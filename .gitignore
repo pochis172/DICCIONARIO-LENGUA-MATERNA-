@@ -37,3 +37,31 @@ build/
 
 # Datos locales de H2
 /data/
+### Logs ###
+*.log
+/auditoria_logs/
+
+### Respaldos y diagnosticos locales (se guardan fuera del repositorio) ###
+/RESPALDO_*/
+/respaldo_*/
+*.respaldo_*
+/DIAGNOSTICO_*.txt
+/AUDITORIA_*.txt
+/REVISION_TECNICA_*.txt
+/REPORTE_*.json
+/IMPLEMENTAR_*.ps1
+
+### Salida de herramientas (GitHub Copilot Modernize) ###
+/.github/modernize/
+/microservicio-reportes/.github/modernize/
+
+### Archivos temporales ###
+*.tmp
+*.swp
+*~
+
+### Secretos y entornos privados ###
+.env
+.env.*
+*.pem
+*.key

@@ -106,7 +106,7 @@ public class LenguaController {
 
 
     // CREAR LENGUA
-    @PreAuthorize("hasAnyRole('EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
     @PostMapping
     public ResponseEntity<LenguaResponse> crear(
             @Valid
@@ -123,7 +123,7 @@ public class LenguaController {
 
 
     // ACTUALIZAR COMPLETAMENTE
-    @PreAuthorize("hasAnyRole('EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
     @PutMapping("/{id}")
     public LenguaResponse actualizar(
             @PathVariable Long id,
@@ -139,7 +139,7 @@ public class LenguaController {
 
 
     // ACTUALIZAR PARCIALMENTE
-    @PreAuthorize("hasAnyRole('EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
     @PatchMapping("/{id}")
     public LenguaResponse actualizarParcial(
             @PathVariable Long id,

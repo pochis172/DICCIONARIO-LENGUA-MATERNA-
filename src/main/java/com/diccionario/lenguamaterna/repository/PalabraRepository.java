@@ -9,13 +9,21 @@ import java.util.List;
 
 public interface PalabraRepository extends JpaRepository<Palabra, Long> {
 
-    List<Palabra> findTop12ByOrderByIdDesc();
+    /** Ultimas palabras publicadas (las anteriores al flujo editorial cuentan como publicadas). */
+    @Query("""
+        select p from Palabra p
+        where (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)
+        order by p.id desc
+        limit 12
+        """)
+    List<Palabra> ultimasPublicadas();
+
+    @Query("select count(p) from Palabra p where (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)")
+    long contarPublicadas();
 
     List<Palabra> findAllByOrderByEspanolAsc();
 
     List<Palabra> findByEspanolContainingIgnoreCaseOrderByEspanolAsc(String espanol);
-
-    List<Palabra> findByCategoriaIgnoreCaseOrderByEspanolAsc(String categoria);
 
     boolean existsByEspanolIgnoreCaseAndLengua_Id(
             String espanol,
@@ -32,6 +40,7 @@ public interface PalabraRepository extends JpaRepository<Palabra, Long> {
         select p from Palabra p
         where lower(p.espanol) like lower(concat('%', :q, '%'))
           and (:lenguaId is null or p.lengua.id = :lenguaId)
+          and (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)
         order by case when lower(p.espanol) = lower(:q) then 0 else 1 end, p.espanol
         """)
     List<Palabra> buscar(
@@ -47,6 +56,7 @@ public interface PalabraRepository extends JpaRepository<Palabra, Long> {
           and (:puebloComunidad is null or :puebloComunidad = ''
                or lower(p.puebloComunidad) = lower(:puebloComunidad))
           and (:regionId is null or p.region.id = :regionId)
+          and (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)
         order by case when :q is not null and :q <> ''
                       and lower(p.espanol) = lower(:q) then 0 else 1 end,
                  p.espanol
@@ -63,6 +73,7 @@ public interface PalabraRepository extends JpaRepository<Palabra, Long> {
         select distinct p.puebloComunidad
         from Palabra p
         where p.puebloComunidad is not null and trim(p.puebloComunidad) <> ''
+          and (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)
         order by p.puebloComunidad
         """)
     List<String> listarPueblosComunidad();
@@ -70,6 +81,7 @@ public interface PalabraRepository extends JpaRepository<Palabra, Long> {
     @Query("""
         select distinct p.categoria
         from Palabra p
+        where (p.estadoEditorial is null or p.estadoEditorial = com.diccionario.lenguamaterna.entity.EstadoEditorial.PUBLICADA)
         order by p.categoria
         """)
     List<String> listarCategorias();

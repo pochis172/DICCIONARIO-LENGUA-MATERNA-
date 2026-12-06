@@ -97,7 +97,8 @@ public class UserController {
 
 
     // LISTAR FAVORITOS
-    @PreAuthorize("isAuthenticated()")
+    // Recurso personal: solo el rol USUARIO.
+    @PreAuthorize("hasRole('USUARIO')")
     @GetMapping("/favoritos")
     public List<FavoritoResponse> favoritos(
             Authentication authentication
@@ -115,7 +116,8 @@ public class UserController {
 
 
     // AGREGAR FAVORITO
-    @PreAuthorize("isAuthenticated()")
+    // Recurso personal: solo el rol USUARIO.
+    @PreAuthorize("hasRole('USUARIO')")
     @PostMapping("/favoritos/{palabraId}")
     public ResponseEntity<Map<String, String>> agregarFavorito(
             @PathVariable Long palabraId,
@@ -142,7 +144,8 @@ public class UserController {
 
 
     // QUITAR FAVORITO
-    @PreAuthorize("isAuthenticated()")
+    // Recurso personal: solo el rol USUARIO.
+    @PreAuthorize("hasRole('USUARIO')")
     @DeleteMapping("/favoritos/{palabraId}")
     public ResponseEntity<Void> quitarFavorito(
             @PathVariable Long palabraId,
@@ -166,7 +169,8 @@ public class UserController {
 
 
     // VER HISTORIAL
-    @PreAuthorize("isAuthenticated()")
+    // Recurso personal: solo el rol USUARIO.
+    @PreAuthorize("hasRole('USUARIO')")
     @GetMapping("/historial")
     public List<HistorialResponse> historial(
             Authentication authentication
@@ -184,7 +188,8 @@ public class UserController {
 
 
     // LIMPIAR HISTORIAL
-    @PreAuthorize("isAuthenticated()")
+    // Recurso personal: solo el rol USUARIO.
+    @PreAuthorize("hasRole('USUARIO')")
     @DeleteMapping("/historial")
     public ResponseEntity<Void> limpiarHistorial(
             Authentication authentication

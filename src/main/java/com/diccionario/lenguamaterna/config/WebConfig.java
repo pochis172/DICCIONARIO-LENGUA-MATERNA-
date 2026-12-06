@@ -9,20 +9,35 @@ import java.nio.file.Path;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
     @Value("${app.storage.audio-dir:uploads/audio}")
     private String audioStorageDirectory;
 
+    @Value("${app.storage.image-dir:uploads/images}")
+    private String imageStorageDirectory;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = Path.of(audioStorageDirectory)
+        registerDirectory(registry, "/uploads/audio/**", audioStorageDirectory);
+        registerDirectory(registry, "/uploads/images/**", imageStorageDirectory);
+    }
+
+    private void registerDirectory(
+            ResourceHandlerRegistry registry,
+            String urlPattern,
+            String directory
+    ) {
+        String location = Path.of(directory)
                 .toAbsolutePath()
                 .normalize()
                 .toUri()
                 .toString();
+
         if (!location.endsWith("/")) {
             location += "/";
         }
-        registry.addResourceHandler("/uploads/audio/**")
+
+        registry.addResourceHandler(urlPattern)
                 .addResourceLocations(location);
     }
 }

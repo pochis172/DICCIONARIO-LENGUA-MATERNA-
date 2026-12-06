@@ -30,7 +30,7 @@
     }
 
     if (currentUser.rol !== 'SUPER_USUARIO') {
-      location.href = '/perfil.html';
+      location.href = '/panel.html';
       return;
     }
 

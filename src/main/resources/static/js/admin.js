@@ -8,15 +8,15 @@ let conversionSuggestionId = null;
 document.addEventListener('DOMContentLoaded', async () => {
   adminUser = await App.setupNav();
   if (!adminUser) { location.href = '/login.html?next=/admin.html'; return; }
-  if (!['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol)) { location.href = '/perfil.html'; return; }
+  if (!['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol)) { location.href = '/panel.html'; return; }
 
   const isSuperUser = adminUser.rol === 'SUPER_USUARIO';
   const canModerate = ['ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol);
-  const canAccessReports = canModerate;
+  // Las fichas PDF son exclusivas del rol USUARIO (se descargan desde Categorias
+  // en diccionario.html); por eso administracion no tiene panel de reportes.
   const canManageLanguages = canModerate;
   document.querySelectorAll('[data-language-admin]').forEach(el => el.classList.toggle('hidden', !canManageLanguages));
   document.querySelectorAll('[data-moderator-only]').forEach(el => el.classList.toggle('hidden', !canModerate));
-  document.querySelectorAll('[data-reportes-only]').forEach(el => el.classList.toggle('hidden', !canAccessReports));
   if (isSuperUser || adminUser.rol === 'EDITOR') {
     document.querySelector('.page-header .eyebrow').textContent = isSuperUser ? 'Superusuario' : 'Editor';
   }
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   suggestionStatusFilter.onchange = renderSuggestions;
   const initialPanel = location.hash === '#sugerencias' && canModerate
     ? 'suggestions'
-    : (location.hash === '#reportes' && canAccessReports || isSuperUser ? 'reports' : 'words');
+    : (location.hash === '#idiomas' && canManageLanguages ? 'languages' : 'words');
 
   wordForm.onsubmit = saveWord;
   newWord.onclick = () => openWordModal();
@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   openPanel(initialPanel);
   const tasks = [loadLanguages(), loadWords()];
-  if (canAccessReports) tasks.push(initReportes());
   if (canModerate) tasks.push(loadSuggestions());
   await Promise.all(tasks);
 });
