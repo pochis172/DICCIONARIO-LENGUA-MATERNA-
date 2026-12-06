@@ -182,7 +182,12 @@
 
     const id = userId.value;
     const currentTarget = id ? users.find(user => user.id === Number(id)) : null;
-    if (currentTarget && userRole.value !== currentTarget.rol) {
+    if (!id) {
+      const confirmed = confirm(
+        `¿Confirmas crear la cuenta de ${userName.value.trim()} con el rol ${userRole.value}?`
+      );
+      if (!confirmed) return;
+    } else if (currentTarget && userRole.value !== currentTarget.rol) {
       const confirmed = confirm(
         `Rol actual: ${currentTarget.rol}\nNuevo rol: ${userRole.value}\n\n¿Confirmas el cambio?`
       );

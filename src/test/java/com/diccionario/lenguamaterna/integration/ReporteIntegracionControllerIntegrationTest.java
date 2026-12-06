@@ -21,7 +21,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -119,6 +122,60 @@ class ReporteIntegracionControllerIntegrationTest {
         }
 
         verifyNoInteractions(reporteMicroservicioClient);
+    }
+
+    @Test
+    void usuarioPuedeDescargarFichaYLosOtrosRolesNo()
+            throws Exception {
+        Palabra palabra = palabraRepository
+                .findAllByOrderByEspanolAsc()
+                .get(0);
+        String path = "/api/usuario/palabras/" + palabra.getId() + "/pdf";
+
+        mockMvc.perform(get(path))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(
+                        get(path)
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        "Bearer " + tokenPara(USUARIO_CORREO)
+                                )
+                )
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.matchesPattern(
+                                "attachment; filename=\"ficha-[a-z0-9-]+\\.pdf\""
+                        )
+                ))
+                .andExpect(content().bytes(PDF));
+
+        for (String correo : new String[] {
+                EDITOR_CORREO,
+                ADMINISTRADOR_CORREO,
+                SUPER_USUARIO_CORREO
+        }) {
+            mockMvc.perform(
+                            get(path)
+                                    .header(
+                                            HttpHeaders.AUTHORIZATION,
+                                            "Bearer " + tokenPara(correo)
+                                    )
+                    )
+                    .andExpect(status().isForbidden());
+        }
+
+        org.mockito.ArgumentCaptor<ReporteMicroservicioRequest> requestCaptor =
+                forClass(ReporteMicroservicioRequest.class);
+        verify(reporteMicroservicioClient).generarPdf(requestCaptor.capture());
+        ReporteMicroservicioRequest request = requestCaptor.getValue();
+        assertEquals(palabra.getEspanol(), request.palabra());
+        assertEquals(palabra.getCategoria(), request.categoria());
+        assertEquals(palabra.getSignificado(), request.significado());
+        assertFalse(request.traducciones().isEmpty());
+        assertFalse(request.ejemplos().isEmpty());
     }
 
     private ResultActions reporte(

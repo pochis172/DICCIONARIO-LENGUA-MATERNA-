@@ -1,9 +1,6 @@
 package com.diccionario.lenguamaterna.controller;
 
-import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraResponse;
-import com.diccionario.lenguamaterna.dto.ReporteMicroservicioRequest;
-import com.diccionario.lenguamaterna.service.DictionaryService;
-import com.diccionario.lenguamaterna.service.ReporteMicroservicioClient;
+import com.diccionario.lenguamaterna.service.ReportePdfService;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -20,15 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/reportes")
 public class ReporteIntegracionController {
 
-    private final DictionaryService dictionaryService;
-    private final ReporteMicroservicioClient reporteMicroservicioClient;
+    private final ReportePdfService reportePdfService;
 
     public ReporteIntegracionController(
-            DictionaryService dictionaryService,
-            ReporteMicroservicioClient reporteMicroservicioClient
+            ReportePdfService reportePdfService
     ) {
-        this.dictionaryService = dictionaryService;
-        this.reporteMicroservicioClient = reporteMicroservicioClient;
+        this.reportePdfService = reportePdfService;
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
@@ -40,31 +34,7 @@ public class ReporteIntegracionController {
             @PathVariable Long id
     ) {
 
-        PalabraResponse palabra =
-                dictionaryService.obtener(
-                        id,
-                        null
-                );
-
-        String traduccion =
-                palabra.traducciones() != null
-                        && !palabra.traducciones().isEmpty()
-                        ? palabra.traducciones()
-                                .get(0)
-                                .traduccion()
-                        : "Sin traduccion registrada";
-
-        ReporteMicroservicioRequest request =
-                new ReporteMicroservicioRequest(
-                        palabra.espanol(),
-                        palabra.lengua().nombre(),
-                        traduccion,
-                        palabra.significado()
-                );
-
-        byte[] pdf =
-                reporteMicroservicioClient
-                        .generarPdf(request);
+        byte[] pdf = reportePdfService.generar(id).contenido();
 
         return ResponseEntity
                 .ok()

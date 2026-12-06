@@ -86,6 +86,42 @@ $env:JWT_SECRET="una-clave-larga-de-al-menos-32-caracteres"
 .\mvnw.cmd spring-boot:run
 ```
 
+### Descarga de fichas PDF
+
+La descarga individual para el rol `USUARIO` se realiza en
+`GET /api/usuario/palabras/{id}/pdf`. La aplicación principal obtiene los datos
+del diccionario y solicita el documento al microservicio existente
+`microservicio-reportes` en el puerto 8081. El microservicio escucha en
+`127.0.0.1` por defecto y rechaza solicitudes de generación sin autenticación
+interna.
+
+Configura el mismo secreto aleatorio de al menos 32 caracteres mediante
+`REPORTES_INTERNAL_TOKEN` en los dos procesos; no lo guardes en el repositorio
+ni lo envíes al navegador. Genera un valor local una sola vez (por ejemplo,
+concatenando dos GUID sin guiones) y usa ese mismo valor en ambas terminales:
+
+```powershell
+# Terminal 1, desde la raíz del proyecto
+$env:REPORTES_INTERNAL_TOKEN="<secreto-aleatorio-compartido>"
+.\mvnw.cmd -f microservicio-reportes\pom.xml spring-boot:run
+```
+
+```powershell
+# Terminal 2, desde la raíz del proyecto
+$env:JWT_SECRET="una-clave-larga-de-al-menos-32-caracteres"
+$env:REPORTES_INTERNAL_TOKEN="<secreto-aleatorio-compartido>"
+.\mvnw.cmd spring-boot:run
+```
+
+Si ambos servicios se ejecutan en contenedores distintos, configura
+`REPORTS_BIND_ADDRESS` para que el microservicio escuche en la interfaz de red
+privada y limita el puerto 8081 a esa red. La autenticación interna sigue
+siendo obligatoria.
+
+El PDF omite audios deliberadamente. El modelo actual no asocia imágenes ni
+descripciones culturales/geográficas a las palabras, pueblos o regiones; esos
+datos se identifican como no disponibles en vez de inventarse.
+
 En despliegues con almacenamiento persistente, define `AUDIO_STORAGE_DIR` para apuntar a un directorio de archivos persistente y compartido por la instancia que sirve la aplicación.
 
 Si tu MySQL tiene contraseña, define también `DB_PASSWORD` antes de iniciar:
@@ -122,6 +158,14 @@ Cambia estas credenciales antes de usar el proyecto fuera de un entorno académi
 ## Datos iniciales
 
 Al iniciar por primera vez se crean algunos registros de demostración inspirados en los mockups del proyecto: Agua → Yaku, Casa → Wasi, Perro → Allku, Sol → Inti y Montaña → Urku, asociados a Quechua.
+
+Estos registros y las ocho lenguas iniciales son datos de demostración, no un
+catálogo exhaustivo de las lenguas de Colombia. El modelo actual distingue
+regiones naturales, pero no registra departamentos, territorios ancestrales,
+fuentes documentales ni perfiles culturales de pueblos. No se deben inferir
+esas asociaciones a partir de la región de una lengua. Para completar ese
+catálogo hace falta el listado documental de lenguas y departamentos citado en
+los requisitos; no se recibió junto con esta solicitud.
 
 ## Estructura principal
 
@@ -160,6 +204,7 @@ src/main/resources/static/
 - `POST /api/auth/logout`
 - `GET /api/usuario/favoritos`
 - `GET /api/usuario/historial`
+- `GET /api/usuario/palabras/{id}/pdf` (solo USUARIO)
 - `POST /api/sugerencias`
 - `GET /api/sugerencias/mias`
 - `GET /api/admin/palabras`

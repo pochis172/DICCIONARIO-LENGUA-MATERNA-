@@ -58,7 +58,7 @@ public class ReporteController {
                 .ok()
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=reporte-palabra.pdf"
+                        "attachment; filename=ficha-palabra.pdf"
                 )
                 .contentType(
                         MediaType.APPLICATION_PDF
