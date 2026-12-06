@@ -18,19 +18,22 @@ public class DictionaryService {
     private final EjemploRepository ejemploRepository;
     private final AudioRepository audioRepository;
     private final LenguaRepository lenguaRepository;
+    private final RegionRepository regionRepository;
     private final UsuarioRepository usuarioRepository;
     private final HistorialRepository historialRepository;
     private final FavoritoRepository favoritoRepository;
 
     public DictionaryService(PalabraRepository palabraRepository, TraduccionRepository traduccionRepository,
                              EjemploRepository ejemploRepository, AudioRepository audioRepository,
-                             LenguaRepository lenguaRepository, UsuarioRepository usuarioRepository,
+                             LenguaRepository lenguaRepository, RegionRepository regionRepository,
+                             UsuarioRepository usuarioRepository,
                              HistorialRepository historialRepository, FavoritoRepository favoritoRepository) {
         this.palabraRepository = palabraRepository;
         this.traduccionRepository = traduccionRepository;
         this.ejemploRepository = ejemploRepository;
         this.audioRepository = audioRepository;
         this.lenguaRepository = lenguaRepository;
+        this.regionRepository = regionRepository;
         this.usuarioRepository = usuarioRepository;
         this.historialRepository = historialRepository;
         this.favoritoRepository = favoritoRepository;
@@ -38,9 +41,29 @@ public class DictionaryService {
 
     @Transactional
     public List<PalabraResponse> buscar(String q, Long lenguaId, Long usuarioId) {
+        return buscar(q, lenguaId, null, null, null, usuarioId);
+    }
+
+    @Transactional
+    public List<PalabraResponse> buscar(
+            String q,
+            Long lenguaId,
+            String categoria,
+            String puebloComunidad,
+            Long regionId,
+            Long usuarioId
+    ) {
         String consulta = q == null ? "" : q.trim();
-        if (consulta.isBlank()) return List.of();
-        List<Palabra> resultados = palabraRepository.buscar(consulta, lenguaId);
+        if (consulta.isBlank() && categoria == null && puebloComunidad == null && regionId == null) {
+            return List.of();
+        }
+        List<Palabra> resultados = palabraRepository.filtrar(
+                consulta,
+                lenguaId,
+                limpiar(categoria),
+                limpiar(puebloComunidad),
+                regionId
+        );
         if (usuarioId != null && !resultados.isEmpty()) {
             registrarHistorial(usuarioId, resultados.get(0));
         }
@@ -49,13 +72,34 @@ public class DictionaryService {
 
     @Transactional(readOnly = true)
     public List<PalabraResponse> listar(String q, String categoria, Long usuarioId) {
+        return listar(q, categoria, null, null, null, usuarioId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PalabraResponse> listar(
+            String q,
+            String categoria,
+            Long lenguaId,
+            String puebloComunidad,
+            Long regionId,
+            Long usuarioId
+    ) {
         List<Palabra> palabras;
-        if (q != null && !q.isBlank()) {
-            palabras = palabraRepository.findByEspanolContainingIgnoreCaseOrderByEspanolAsc(q.trim());
-        } else if (categoria != null && !categoria.isBlank()) {
-            palabras = palabraRepository.findByCategoriaIgnoreCaseOrderByEspanolAsc(categoria.trim());
-        } else {
+        boolean hasFilters = (q != null && !q.isBlank())
+                || (categoria != null && !categoria.isBlank())
+                || lenguaId != null
+                || (puebloComunidad != null && !puebloComunidad.isBlank())
+                || regionId != null;
+        if (!hasFilters) {
             palabras = palabraRepository.findTop12ByOrderByIdDesc();
+        } else {
+            palabras = palabraRepository.filtrar(
+                    q == null ? null : q.trim(),
+                    lenguaId,
+                    limpiar(categoria),
+                    limpiar(puebloComunidad),
+                    regionId
+            );
         }
         return palabras.stream().map(p -> toResponse(p, usuarioId)).toList();
     }
@@ -80,6 +124,18 @@ public class DictionaryService {
     }
 
     @Transactional(readOnly = true)
+    public List<RegionResponse> regiones() {
+        return regionRepository.findAllByOrderByNombreAsc().stream()
+                .map(region -> new RegionResponse(region.getId(), region.getNombre()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> pueblosComunidad() {
+        return palabraRepository.listarPueblosComunidad();
+    }
+
+    @Transactional(readOnly = true)
     public PalabraResponse toResponse(Palabra palabra, Long usuarioId) {
         List<TraduccionResponse> traducciones = traduccionRepository.findByPalabraIdOrderByIdAsc(palabra.getId()).stream()
                 .map(t -> new TraduccionResponse(t.getId(), t.getTraduccion(), t.getLengua().getId(), t.getLengua().getNombre()))
@@ -93,8 +149,16 @@ public class DictionaryService {
         return new PalabraResponse(
                 palabra.getId(), palabra.getEspanol(), palabra.getCategoria(), palabra.getSignificado(),
                 new LenguaResponse(l.getId(), l.getNombre(), l.getRegion().getNombre(), l.getFamiliaLinguistica()),
-                traducciones, ejemplos, audios, favorito
+                traducciones, ejemplos, audios,
+                palabra.getPuebloComunidad(),
+                palabra.getRegion() == null ? null : palabra.getRegion().getId(),
+                palabra.getRegion() == null ? null : palabra.getRegion().getNombre(),
+                favorito
         );
+    }
+
+    private String limpiar(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     private void registrarHistorial(Long usuarioId, Palabra palabra) {

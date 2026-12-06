@@ -6,4 +6,5 @@ import java.util.Optional;
 
 public interface RegionRepository extends JpaRepository<Region, Long> {
     Optional<Region> findByNombreIgnoreCase(String nombre);
+    java.util.List<Region> findAllByOrderByNombreAsc();
 }

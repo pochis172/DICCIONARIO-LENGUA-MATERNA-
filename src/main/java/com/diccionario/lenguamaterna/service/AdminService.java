@@ -1,6 +1,7 @@
 package com.diccionario.lenguamaterna.service;
 
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.*;
+import com.diccionario.lenguamaterna.dto.UserDtos.EstadoSugerenciaRequest;
 import com.diccionario.lenguamaterna.dto.UserDtos.SugerenciaResponse;
 import com.diccionario.lenguamaterna.entity.*;
 import com.diccionario.lenguamaterna.repository.*;
@@ -12,41 +13,51 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class AdminService {
 
     private final PalabraRepository palabraRepository;
     private final LenguaRepository lenguaRepository;
+    private final RegionRepository regionRepository;
     private final TraduccionRepository traduccionRepository;
     private final EjemploRepository ejemploRepository;
     private final AudioRepository audioRepository;
     private final FavoritoRepository favoritoRepository;
     private final HistorialRepository historialRepository;
     private final SugerenciaRepository sugerenciaRepository;
+    private final AuditoriaSugerenciaRepository auditoriaSugerenciaRepository;
+    private final UsuarioRepository usuarioRepository;
     private final DictionaryService dictionaryService;
     private final SuggestionService suggestionService;
 
     public AdminService(
             PalabraRepository palabraRepository,
             LenguaRepository lenguaRepository,
+            RegionRepository regionRepository,
             TraduccionRepository traduccionRepository,
             EjemploRepository ejemploRepository,
             AudioRepository audioRepository,
             FavoritoRepository favoritoRepository,
             HistorialRepository historialRepository,
             SugerenciaRepository sugerenciaRepository,
+            AuditoriaSugerenciaRepository auditoriaSugerenciaRepository,
+            UsuarioRepository usuarioRepository,
             DictionaryService dictionaryService,
             SuggestionService suggestionService
     ) {
         this.palabraRepository = palabraRepository;
         this.lenguaRepository = lenguaRepository;
+        this.regionRepository = regionRepository;
         this.traduccionRepository = traduccionRepository;
         this.ejemploRepository = ejemploRepository;
         this.audioRepository = audioRepository;
         this.favoritoRepository = favoritoRepository;
         this.historialRepository = historialRepository;
         this.sugerenciaRepository = sugerenciaRepository;
+        this.auditoriaSugerenciaRepository = auditoriaSugerenciaRepository;
+        this.usuarioRepository = usuarioRepository;
         this.dictionaryService = dictionaryService;
         this.suggestionService = suggestionService;
     }
@@ -158,11 +169,13 @@ public PalabraResponse actualizarDatos(
     if (request == null ||
             (request.espanol() == null &&
              request.categoria() == null &&
-             request.significado() == null)) {
+             request.significado() == null &&
+             request.puebloComunidad() == null &&
+             request.regionId() == null)) {
 
         throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "Envía al menos uno de estos campos: espanol, categoria o significado."
+                "Envía al menos un campo para actualizar."
         );
     }
 
@@ -188,6 +201,10 @@ public PalabraResponse actualizarDatos(
             request.significado(),
             "significado"
     );
+    String puebloComunidad = normalizarDatoParcial(
+            request.puebloComunidad(),
+            "puebloComunidad"
+    );
 
     // Cambiar únicamente los campos que tienen un valor.
     if (espanol != null) {
@@ -207,6 +224,18 @@ public PalabraResponse actualizarDatos(
 
     if (significado != null) {
         palabra.setSignificado(significado);
+    }
+
+    if (puebloComunidad != null) {
+        palabra.setPuebloComunidad(puebloComunidad);
+    }
+
+    if (request.regionId() != null) {
+        palabra.setRegion(regionRepository.findById(request.regionId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Región no válida."
+                )));
     }
 
     Palabra actualizada = palabraRepository.save(palabra);
@@ -282,28 +311,35 @@ private String normalizarDatoParcial(
     @Transactional
     public SugerenciaResponse cambiarEstadoSugerencia(
             Long id,
-            String estado
+            EstadoSugerenciaRequest request,
+            String correoRevisor
     ) {
 
         String normalizado =
-                estado == null
+                request.estado() == null
                         ? ""
-                        : estado.trim().toUpperCase(Locale.ROOT);
+                        : request.estado().trim().toUpperCase(Locale.ROOT);
 
         if (!List.of(
-                "PENDIENTE",
                 "APROBADA",
                 "RECHAZADA"
         ).contains(normalizado)) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Estado no permitido."
+                    "La moderación solo permite aprobar o rechazar."
             );
         }
 
+        Usuario revisor = usuarioRepository
+                .findByCorreoIgnoreCase(correoRevisor)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "No se pudo identificar al moderador."
+                ));
+
         Sugerencia sugerencia =
-                sugerenciaRepository.findById(id)
+                sugerenciaRepository.findByIdForUpdate(id)
                         .orElseThrow(() ->
                                 new ResponseStatusException(
                                         HttpStatus.NOT_FOUND,
@@ -311,12 +347,124 @@ private String normalizarDatoParcial(
                                 )
                         );
 
+        if (!"PENDIENTE".equalsIgnoreCase(sugerencia.getEstado())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden moderar sugerencias pendientes."
+            );
+        }
+
+        if ("APROBADA".equals(normalizado)) {
+            if (sugerencia.getUsuario().getId().equals(revisor.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "No puedes aprobar tu propia sugerencia."
+                );
+            }
+
+            aprobarSugerencia(sugerencia, request);
+            sugerencia.setMotivoRechazo(null);
+        } else {
+            if (request.motivoRechazo() == null || request.motivoRechazo().isBlank()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debes indicar el motivo del rechazo."
+                );
+            }
+            sugerencia.setMotivoRechazo(request.motivoRechazo().trim());
+        }
+
+        String estadoAnterior = sugerencia.getEstado();
         sugerencia.setEstado(normalizado);
+        sugerencia.setRevisor(revisor);
+        sugerencia.setFechaRevision(java.time.LocalDateTime.now());
 
         Sugerencia guardada =
                 sugerenciaRepository.save(sugerencia);
 
+        AuditoriaSugerencia auditoria = new AuditoriaSugerencia();
+        auditoria.setSugerencia(guardada);
+        auditoria.setRevisor(revisor);
+        auditoria.setEstadoAnterior(estadoAnterior);
+        auditoria.setEstadoNuevo(normalizado);
+        auditoria.setMotivoRechazo(guardada.getMotivoRechazo());
+        auditoriaSugerenciaRepository.save(auditoria);
+
         return suggestionService.toResponse(guardada);
+    }
+
+    private void aprobarSugerencia(
+            Sugerencia sugerencia,
+            EstadoSugerenciaRequest request
+    ) {
+        String espanol = valor(request.palabraSugerida(), sugerencia.getPalabraSugerida());
+        String traduccionTexto = valor(request.posibleTraduccion(), sugerencia.getPosibleTraduccion());
+        Long lenguaId = request.lenguaId() == null
+                ? (sugerencia.getLengua() == null ? null : sugerencia.getLengua().getId())
+                : request.lenguaId();
+        String significado = valor(request.significado(),
+                sugerencia.getSignificado() == null ? sugerencia.getDescripcion() : sugerencia.getSignificado());
+        String categoria = valor(request.categoria(), sugerencia.getCategoria());
+        String ejemplo = valor(request.ejemplo(), sugerencia.getEjemplo());
+
+        if (espanol == null || traduccionTexto == null || lenguaId == null
+                || significado == null || categoria == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Completa palabra, traducción, lengua, significado y categoría antes de aprobar."
+            );
+        }
+
+        validarDuplicado(espanol, lenguaId, null);
+        Lengua lengua = lenguaRepository.findById(lenguaId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Lengua no válida."
+                ));
+
+        Palabra palabra = new Palabra();
+        palabra.setEspanol(espanol);
+        palabra.setCategoria(categoria);
+        palabra.setSignificado(significado);
+        palabra.setLengua(lengua);
+        String puebloComunidad = valor(request.puebloComunidad(), null);
+        palabra.setPuebloComunidad(puebloComunidad);
+        if (request.regionId() != null) {
+            palabra.setRegion(regionRepository.findById(request.regionId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Región no válida."
+                    )));
+        }
+        Palabra guardada = palabraRepository.save(palabra);
+
+        Traduccion traduccion = new Traduccion();
+        traduccion.setPalabra(guardada);
+        traduccion.setLengua(lengua);
+        traduccion.setTraduccion(traduccionTexto);
+        traduccionRepository.save(traduccion);
+
+        if (ejemplo != null) {
+            Ejemplo nuevoEjemplo = new Ejemplo();
+            nuevoEjemplo.setPalabra(guardada);
+            nuevoEjemplo.setEjemplo(ejemplo);
+            ejemploRepository.save(nuevoEjemplo);
+        }
+
+        sugerencia.setPalabraSugerida(espanol);
+        sugerencia.setPosibleTraduccion(traduccionTexto);
+        sugerencia.setLengua(lengua);
+        sugerencia.setSignificado(significado);
+        sugerencia.setCategoria(categoria);
+        sugerencia.setEjemplo(ejemplo);
+    }
+
+    private String valor(String candidato, String existente) {
+        String valor = candidato == null ? existente : candidato;
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        return valor.trim();
     }
 
     /*
@@ -440,6 +588,18 @@ private String normalizarDatoParcial(
         );
 
         palabra.setLengua(lengua);
+        palabra.setPuebloComunidad(
+                request.puebloComunidad() == null || request.puebloComunidad().isBlank()
+                        ? null
+                        : request.puebloComunidad().trim()
+        );
+        palabra.setRegion(request.regionId() == null
+                ? null
+                : regionRepository.findById(request.regionId())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Región no válida."
+                        )));
     }
 
     /*
@@ -449,6 +609,11 @@ private String normalizarDatoParcial(
             Palabra palabra,
             PalabraRequest request
     ) {
+        Set<String> audiosExistentes = palabra.getId() == null
+                ? Set.of()
+                : audioRepository.findByPalabraIdOrderByIdAsc(palabra.getId()).stream()
+                        .map(Audio::getUrlAudio)
+                        .collect(java.util.stream.Collectors.toSet());
 
         traduccionRepository.deleteByPalabraId(
                 palabra.getId()
@@ -553,13 +718,24 @@ private String normalizarDatoParcial(
                     continue;
                 }
 
+                String urlAudio = input.urlAudio().trim();
+                if (!audiosExistentes.contains(urlAudio)
+                        && !urlAudio.matches(
+                                "^/uploads/audio/[0-9a-fA-F-]{36}\\.(?i:mp3|wav|ogg|m4a)$"
+                        )) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "El audio debe cargarse desde el formulario; no uses rutas o URLs arbitrarias."
+                    );
+                }
+
                 Audio audio =
                         new Audio();
 
                 audio.setPalabra(palabra);
 
                 audio.setUrlAudio(
-                        input.urlAudio().trim()
+                        urlAudio
                 );
 
                 if (input.tipo() != null) {

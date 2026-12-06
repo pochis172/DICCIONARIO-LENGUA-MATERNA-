@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi espacio | Diccionario</title><link rel="stylesheet" href="/css/styles.css"></head>
 <body>
-<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark">DM</span><span class="brand-text">Diccionario Materno<small>Español → Lengua Materna</small></span></a><nav class="nav-links"><a href="/">Inicio</a><a data-admin-only class="hidden" href="/admin.html">Administración</a><button data-logout>Salir</button></nav></div></header>
+<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark">DM</span><span class="brand-text">Diccionario Materno<small>Español → Lengua Materna</small></span></a><nav class="nav-links"><a href="/">Inicio</a><a data-admin-only class="hidden" href="/admin.html">Administración</a><a data-reportes-only class="hidden" href="/admin.html#reportes">Reportes PDF</a><a data-super-user-only class="hidden" href="/usuarios.html">Usuarios</a><button data-logout>Salir</button></nav></div></header>
 <section class="page-header"><div class="container"><span class="eyebrow">Cuenta de usuario</span><h1>Mi espacio</h1><p class="muted">Favoritos, historial, sugerencias y configuración básica del perfil.</p></div></section>
 <main class="container dashboard">
   <aside class="sidebar">
@@ -178,21 +178,32 @@
 
         <div class="field">
           <label>Posible traducción</label>
-          <input id="suggestedTranslation" maxlength="150">
+          <input id="suggestedTranslation" maxlength="150" required>
         </div>
 
       </div>
 
       <div class="field">
         <label>Lengua materna</label>
-        <select id="suggestedLanguage">
+        <select id="suggestedLanguage" required>
           <option value="">Seleccionar…</option>
         </select>
       </div>
 
       <div class="field">
-        <label>Descripción o ejemplo</label>
-        <textarea id="suggestedDescription" maxlength="255"></textarea>
+        <label>Significado</label>
+        <textarea id="suggestedMeaning" maxlength="500" required></textarea>
+      </div>
+
+      <div class="field">
+        <label>Ejemplo de uso</label>
+        <textarea id="suggestedExample" maxlength="255"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Categoría (opcional)</label>
+        <input id="suggestedCategory" list="suggestedCategoryOptions" maxlength="80" placeholder="Animales, naturaleza…">
+        <datalist id="suggestedCategoryOptions"></datalist>
       </div>
 
       <div class="actions">

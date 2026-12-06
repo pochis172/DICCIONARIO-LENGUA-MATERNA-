@@ -14,12 +14,18 @@
     let idiomas = [];
 
     async function peticion(url, options = {}) {
+        const headers = {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        };
+        const token = sessionStorage.getItem("authToken");
+        if (token && !headers.Authorization) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
         const response = await fetch(url, {
             ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            }
+            headers
         });
 
         if (response.status === 204) {

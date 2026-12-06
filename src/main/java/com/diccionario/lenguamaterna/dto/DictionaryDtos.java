@@ -3,6 +3,7 @@ package com.diccionario.lenguamaterna.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -17,6 +18,8 @@ public final class DictionaryDtos {
             String region,
             String familiaLinguistica
     ) {}
+
+    public record RegionResponse(Long id, String nombre) {}
 
     public record TraduccionResponse(
             Long id,
@@ -40,6 +43,9 @@ public final class DictionaryDtos {
             List<TraduccionResponse> traducciones,
             List<String> ejemplos,
             List<AudioResponse> audios,
+            String puebloComunidad,
+            Long regionId,
+            String region,
             boolean favorito
     ) {}
 
@@ -71,6 +77,12 @@ public final class DictionaryDtos {
             @NotNull
             Long lenguaId,
 
+            @Size(max = 100)
+            String puebloComunidad,
+
+            @Positive
+            Long regionId,
+
             @Valid
             List<TraduccionInput> traducciones,
 
@@ -88,6 +100,20 @@ public final class DictionaryDtos {
             String categoria,
 
             @Size(max = 500)
-            String significado
-    ) {}
+            String significado,
+
+            @Size(max = 100)
+            String puebloComunidad,
+
+            @Positive
+            Long regionId
+    ) {
+        public ActualizarPalabraRequest(
+                String espanol,
+                String categoria,
+                String significado
+        ) {
+            this(espanol, categoria, significado, null, null);
+        }
+    }
 }

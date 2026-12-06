@@ -3,6 +3,7 @@ package com.diccionario.lenguamaterna.controller;
 import com.diccionario.lenguamaterna.dto.AsignarRolRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.ActualizarUsuarioRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.CrearUsuarioRequest;
+import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.EstadoCuentaRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.UsuarioResponse;
 import com.diccionario.lenguamaterna.service.UsuarioCrudService;
 
@@ -12,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -36,11 +38,15 @@ public class UsuariosController {
     @PostMapping
     public ResponseEntity<UsuarioResponse> crear(
             @Valid
-            @RequestBody CrearUsuarioRequest request
+            @RequestBody CrearUsuarioRequest request,
+            Authentication authentication
     ) {
 
         UsuarioResponse usuarioCreado =
-                usuarioCrudService.crear(request);
+                usuarioCrudService.crear(
+                        request,
+                        authentication.getName()
+                );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -52,10 +58,20 @@ public class UsuariosController {
     // Solo SUPER_USUARIO
     @PreAuthorize("hasRole('SUPER_USUARIO')")
     @GetMapping
-    public ResponseEntity<List<UsuarioResponse>> listar() {
+    public ResponseEntity<List<UsuarioResponse>> listar(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String rol,
+            @RequestParam(required = false) Boolean activo,
+            Authentication authentication
+    ) {
 
         return ResponseEntity.ok(
-                usuarioCrudService.listar()
+                usuarioCrudService.listar(
+                        authentication.getName(),
+                        q,
+                        rol,
+                        activo
+                )
         );
     }
 
@@ -65,11 +81,15 @@ public class UsuariosController {
     @PreAuthorize("hasRole('SUPER_USUARIO')")
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> buscarPorId(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
 
         return ResponseEntity.ok(
-                usuarioCrudService.buscarPorId(id)
+                usuarioCrudService.buscarPorId(
+                        id,
+                        authentication.getName()
+                )
         );
     }
 
@@ -81,13 +101,15 @@ public class UsuariosController {
     public ResponseEntity<UsuarioResponse> actualizar(
             @PathVariable Long id,
             @Valid
-            @RequestBody ActualizarUsuarioRequest request
+            @RequestBody ActualizarUsuarioRequest request,
+            Authentication authentication
     ) {
 
         return ResponseEntity.ok(
                 usuarioCrudService.actualizar(
                         id,
-                        request
+                        request,
+                        authentication.getName()
                 )
         );
     }
@@ -100,27 +122,48 @@ public class UsuariosController {
     public ResponseEntity<UsuarioResponse> asignarRol(
             @PathVariable Long id,
             @Valid
-            @RequestBody AsignarRolRequest request
+            @RequestBody AsignarRolRequest request,
+            Authentication authentication
     ) {
 
         return ResponseEntity.ok(
                 usuarioCrudService.asignarRol(
                         id,
-                        request
+                        request,
+                        authentication.getName()
+                )
+        );
+    }
+
+    @PreAuthorize("hasRole('SUPER_USUARIO')")
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<UsuarioResponse> cambiarEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody EstadoCuentaRequest request,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                usuarioCrudService.cambiarEstado(
+                        id,
+                        request.activo(),
+                        authentication.getName()
                 )
         );
     }
 
 
-    // ELIMINAR USUARIO
-    // Solo SUPER_USUARIO
+    // Compatibilidad: DELETE realiza una desactivación lógica y conserva los datos.
     @PreAuthorize("hasRole('SUPER_USUARIO')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
 
-        usuarioCrudService.eliminar(id);
+        usuarioCrudService.desactivar(
+                id,
+                authentication.getName()
+        );
 
         return ResponseEntity
                 .noContent()

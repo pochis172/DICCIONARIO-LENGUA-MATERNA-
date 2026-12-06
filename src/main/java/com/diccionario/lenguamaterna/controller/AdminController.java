@@ -11,8 +11,10 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 
 import org.springframework.util.StringUtils;
 
@@ -24,6 +26,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,6 +45,9 @@ public class AdminController {
             );
 
     private final AdminService adminService;
+
+    @Value("${app.storage.audio-dir:uploads/audio}")
+    private String audioStorageDirectory;
 
     public AdminController(
             AdminService adminService
@@ -156,13 +162,15 @@ public class AdminController {
     public SugerenciaResponse estado(
             @PathVariable Long id,
             @Valid
-            @RequestBody EstadoSugerenciaRequest request
+            @RequestBody EstadoSugerenciaRequest request,
+            Authentication authentication
     ) {
 
         return adminService
                 .cambiarEstadoSugerencia(
                         id,
-                        request.estado()
+                        request,
+                        authentication.getName()
                 );
     }
 
@@ -208,11 +216,25 @@ public class AdminController {
             );
         }
 
-        Path directorio =
-                Path.of(
-                        "uploads",
-                        "audio"
-                );
+        if (file.getSize() > 12L * 1024 * 1024) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYLOAD_TOO_LARGE,
+                    "El audio no puede superar los 12 MB."
+            );
+        }
+
+        byte[] signature;
+        try (var input = file.getInputStream()) {
+            signature = input.readNBytes(12);
+        }
+        if (!esFirmaValida(extension, signature)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El contenido del archivo no corresponde a un audio MP3, WAV, OGG o M4A válido."
+            );
+        }
+
+        Path directorio = Path.of(audioStorageDirectory).toAbsolutePath().normalize();
 
         Files.createDirectories(
                 directorio
@@ -233,5 +255,35 @@ public class AdminController {
                 "url",
                 "/uploads/audio/" + nombre
         );
+    }
+
+    private boolean esFirmaValida(String extension, byte[] bytes) {
+        return switch (extension) {
+            case "mp3" -> empiezaCon(bytes, "ID3")
+                    || (bytes.length >= 2
+                    && (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xE0) == 0xE0);
+            case "wav" -> bytes.length >= 12
+                    && empiezaCon(bytes, "RIFF")
+                    && contieneEn(bytes, "WAVE", 8);
+            case "ogg" -> empiezaCon(bytes, "OggS");
+            case "m4a" -> contieneEn(bytes, "ftyp", 4);
+            default -> false;
+        };
+    }
+
+    private boolean empiezaCon(byte[] bytes, String signature) {
+        byte[] expected = signature.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        return bytes.length >= expected.length
+                && Arrays.equals(Arrays.copyOf(bytes, expected.length), expected);
+    }
+
+    private boolean contieneEn(byte[] bytes, String signature, int offset) {
+        byte[] expected = signature.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        return bytes.length >= offset + expected.length
+                && Arrays.equals(
+                        Arrays.copyOfRange(bytes, offset, offset + expected.length),
+                        expected
+                );
     }
 }

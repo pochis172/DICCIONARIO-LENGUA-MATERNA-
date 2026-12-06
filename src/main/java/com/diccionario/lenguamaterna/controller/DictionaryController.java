@@ -2,6 +2,7 @@ package com.diccionario.lenguamaterna.controller;
 
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.LenguaResponse;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraResponse;
+import com.diccionario.lenguamaterna.dto.DictionaryDtos.RegionResponse;
 import com.diccionario.lenguamaterna.service.DictionaryService;
 import com.diccionario.lenguamaterna.service.UserService;
 
@@ -34,17 +35,28 @@ public class DictionaryController {
     public List<PalabraResponse> buscar(
             @RequestParam String q,
             @RequestParam(required = false) Long lenguaId,
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) String puebloComunidad,
+            @RequestParam(required = false) Long regionId,
             Authentication authentication
     ) {
 
         Long usuarioId =
                 obtenerUsuarioIdOpcional(authentication);
 
-        return dictionaryService.buscar(
-                q,
-                lenguaId,
-                usuarioId
-        );
+        if (categoria == null && puebloComunidad == null && regionId == null) {
+            return dictionaryService.buscar(q, lenguaId, usuarioId);
+        }
+        return dictionaryService.buscar(q, lenguaId, categoria, puebloComunidad, regionId, usuarioId);
+    }
+
+    public List<PalabraResponse> buscar(
+            String q,
+            Long lenguaId,
+            Authentication authentication
+    ) {
+        Long usuarioId = obtenerUsuarioIdOpcional(authentication);
+        return dictionaryService.buscar(q, lenguaId, usuarioId);
     }
 
 
@@ -54,6 +66,9 @@ public class DictionaryController {
     public List<PalabraResponse> palabras(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) Long lenguaId,
+            @RequestParam(required = false) String puebloComunidad,
+            @RequestParam(required = false) Long regionId,
             Authentication authentication
     ) {
 
@@ -61,9 +76,7 @@ public class DictionaryController {
                 obtenerUsuarioIdOpcional(authentication);
 
         return dictionaryService.listar(
-                q,
-                categoria,
-                usuarioId
+                q, categoria, lenguaId, puebloComunidad, regionId, usuarioId
         );
     }
 
@@ -101,6 +114,16 @@ public class DictionaryController {
     public List<LenguaResponse> lenguas() {
 
         return dictionaryService.lenguas();
+    }
+
+    @GetMapping("/regiones")
+    public List<RegionResponse> regiones() {
+        return dictionaryService.regiones();
+    }
+
+    @GetMapping("/pueblos-comunidades")
+    public List<String> pueblosComunidad() {
+        return dictionaryService.pueblosComunidad();
     }
 
 

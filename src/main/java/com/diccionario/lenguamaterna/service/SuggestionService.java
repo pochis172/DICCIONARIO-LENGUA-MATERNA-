@@ -77,6 +77,9 @@ public class SuggestionService {
         s.setPalabraSugerida(request.palabraSugerida().trim());
         s.setPosibleTraduccion(request.posibleTraduccion() == null ? null : request.posibleTraduccion().trim());
         s.setDescripcion(request.descripcion() == null ? null : request.descripcion().trim());
+        s.setSignificado(limpiar(request.significado() == null ? request.descripcion() : request.significado()));
+        s.setEjemplo(limpiar(request.ejemplo()));
+        s.setCategoria(limpiar(request.categoria()));
         if (request.lenguaId() != null) {
             Lengua lengua = lenguaRepository.findById(request.lenguaId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lengua no válida."));
@@ -91,7 +94,15 @@ public class SuggestionService {
                 s.getId(), s.getUsuario().getId(), s.getUsuario().getNombre(), s.getPalabraSugerida(),
                 s.getPosibleTraduccion(), s.getLengua() == null ? null : s.getLengua().getId(),
                 s.getLengua() == null ? null : s.getLengua().getNombre(), s.getDescripcion(),
-                s.getEstado(), s.getFechaCreacion()
+                s.getSignificado() == null ? s.getDescripcion() : s.getSignificado(),
+                s.getEjemplo(), s.getCategoria(), s.getEstado(), s.getFechaCreacion(),
+                s.getMotivoRechazo(),
+                s.getRevisor() == null ? null : s.getRevisor().getNombre(),
+                s.getFechaRevision()
         );
+    }
+
+    private String limpiar(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 }

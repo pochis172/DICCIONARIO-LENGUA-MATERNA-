@@ -6,10 +6,9 @@ import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.CrearUsuarioRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.UsuarioResponse;
 import com.diccionario.lenguamaterna.entity.Rol;
 import com.diccionario.lenguamaterna.entity.Usuario;
-import com.diccionario.lenguamaterna.repository.FavoritoRepository;
-import com.diccionario.lenguamaterna.repository.HistorialRepository;
+import com.diccionario.lenguamaterna.entity.AuditoriaUsuario;
+import com.diccionario.lenguamaterna.repository.AuditoriaUsuarioRepository;
 import com.diccionario.lenguamaterna.repository.RolRepository;
-import com.diccionario.lenguamaterna.repository.SugerenciaRepository;
 import com.diccionario.lenguamaterna.repository.UsuarioRepository;
 
 import org.springframework.http.HttpStatus;
@@ -19,30 +18,34 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class UsuarioCrudService {
 
+    private static final String ROL_SUPER_USUARIO = "SUPER_USUARIO";
+    private static final Set<String> ROLES_PERMITIDOS = Set.of(
+            "USUARIO",
+            "EDITOR",
+            "ADMINISTRADOR",
+            ROL_SUPER_USUARIO
+    );
+
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
-    private final FavoritoRepository favoritoRepository;
-    private final HistorialRepository historialRepository;
-    private final SugerenciaRepository sugerenciaRepository;
+    private final AuditoriaUsuarioRepository auditoriaUsuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
     public UsuarioCrudService(
             UsuarioRepository usuarioRepository,
             RolRepository rolRepository,
-            FavoritoRepository favoritoRepository,
-            HistorialRepository historialRepository,
-            SugerenciaRepository sugerenciaRepository,
+            AuditoriaUsuarioRepository auditoriaUsuarioRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
-        this.favoritoRepository = favoritoRepository;
-        this.historialRepository = historialRepository;
-        this.sugerenciaRepository = sugerenciaRepository;
+        this.auditoriaUsuarioRepository = auditoriaUsuarioRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -53,8 +56,11 @@ public class UsuarioCrudService {
     // =====================================================
     @Transactional
     public UsuarioResponse crear(
-            CrearUsuarioRequest request
+            CrearUsuarioRequest request,
+            String correoActor
     ) {
+
+        Usuario actor = exigirSuperUsuario(correoActor);
 
         String correo = request.correo()
                 .trim()
@@ -67,17 +73,7 @@ public class UsuarioCrudService {
             );
         }
 
-        String nombreRol = request.rol()
-                .trim()
-                .toUpperCase();
-
-        // No permitir crear otro SUPER_USUARIO
-        if (nombreRol.equals("SUPER_USUARIO")) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "No se puede crear otro SUPER_USUARIO desde esta operación."
-            );
-        }
+        String nombreRol = normalizarRol(request.rol());
 
         Rol rol = rolRepository
                 .findByNombreIgnoreCase(nombreRol)
@@ -111,6 +107,16 @@ public class UsuarioCrudService {
         Usuario guardado =
                 usuarioRepository.save(usuario);
 
+        registrarAuditoria(
+                actor,
+                guardado,
+                "CREACION",
+                null,
+                nombreRol,
+                null,
+                true
+        );
+
         return convertir(guardado);
     }
 
@@ -119,10 +125,26 @@ public class UsuarioCrudService {
     // READ - LISTAR TODOS
     // =====================================================
     @Transactional(readOnly = true)
-    public List<UsuarioResponse> listar() {
+    public List<UsuarioResponse> listar(String correoActor) {
+        return listar(correoActor, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UsuarioResponse> listar(
+            String correoActor,
+            String q,
+            String rol,
+            Boolean activo
+    ) {
+
+        exigirSuperUsuario(correoActor);
 
         return usuarioRepository
-                .findAll()
+                .buscarUsuarios(
+                        q == null || q.isBlank() ? null : q.trim(),
+                        rol == null || rol.isBlank() ? null : normalizarRol(rol),
+                        activo
+                )
                 .stream()
                 .map(this::convertir)
                 .toList();
@@ -134,8 +156,11 @@ public class UsuarioCrudService {
     // =====================================================
     @Transactional(readOnly = true)
     public UsuarioResponse buscarPorId(
-            Long id
+            Long id,
+            String correoActor
     ) {
+
+        exigirSuperUsuario(correoActor);
 
         Usuario usuario =
                 buscarEntidad(id);
@@ -157,12 +182,17 @@ public class UsuarioCrudService {
     @Transactional
     public UsuarioResponse actualizar(
             Long id,
-            ActualizarUsuarioRequest request
+            ActualizarUsuarioRequest request,
+            String correoActor
     ) {
+
+        Usuario actor =
+                exigirSuperUsuario(correoActor);
 
         Usuario usuario =
                 buscarEntidad(id);
 
+        String rolAnterior = usuario.getRol().getNombre();
 
         // Debe enviar mínimo un campo
         if (request.nombre() == null
@@ -238,26 +268,7 @@ public class UsuarioCrudService {
         // =================================================
         if (request.rol() != null) {
 
-            String nombreRol =
-                    request.rol()
-                            .trim()
-                            .toUpperCase();
-
-            if (nombreRol.isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "El rol no puede estar vacío."
-                );
-            }
-
-            // No permitir asignar SUPER_USUARIO
-            if (nombreRol.equals("SUPER_USUARIO")) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "El rol SUPER_USUARIO no puede asignarse desde esta operación."
-                );
-            }
-
+            String nombreRol = normalizarRol(request.rol());
             Rol rol = rolRepository
                     .findByNombreIgnoreCase(nombreRol)
                     .orElseThrow(() ->
@@ -267,6 +278,7 @@ public class UsuarioCrudService {
                             )
                     );
 
+            validarCambioRol(actor, usuario, rol);
             usuario.setRol(
                     rol
             );
@@ -275,6 +287,8 @@ public class UsuarioCrudService {
 
         Usuario actualizado =
                 usuarioRepository.save(usuario);
+
+        registrarCambioRolSiAplica(actor, actualizado, rolAnterior);
 
         return convertir(actualizado);
     }
@@ -286,22 +300,17 @@ public class UsuarioCrudService {
     @Transactional
     public UsuarioResponse asignarRol(
             Long id,
-            AsignarRolRequest request
+            AsignarRolRequest request,
+            String correoActor
     ) {
+
+        Usuario actor =
+                exigirSuperUsuario(correoActor);
 
         Usuario usuario =
                 buscarEntidad(id);
 
-        String nombreRol = request.rol()
-                .trim()
-                .toUpperCase();
-
-        if (nombreRol.equals("SUPER_USUARIO")) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El rol SUPER_USUARIO no puede asignarse desde esta operación."
-            );
-        }
+        String nombreRol = normalizarRol(request.rol());
 
         Rol rol = rolRepository
                 .findByNombreIgnoreCase(nombreRol)
@@ -312,6 +321,8 @@ public class UsuarioCrudService {
                         )
                 );
 
+        validarCambioRol(actor, usuario, rol);
+        String rolAnterior = usuario.getRol().getNombre();
         usuario.setRol(
                 rol
         );
@@ -319,32 +330,203 @@ public class UsuarioCrudService {
         Usuario actualizado =
                 usuarioRepository.save(usuario);
 
+        registrarCambioRolSiAplica(actor, actualizado, rolAnterior);
+
         return convertir(actualizado);
     }
 
 
-    // =====================================================
-    // DELETE
-    // =====================================================
     @Transactional
-    public void eliminar(
-            Long id
+    public UsuarioResponse cambiarEstado(
+            Long id,
+            boolean activo,
+            String correoActor
+    ) {
+        Usuario actor = exigirSuperUsuario(correoActor);
+        Usuario usuario = buscarEntidad(id);
+
+        if (usuario.isActivo() == activo) {
+            return convertir(usuario);
+        }
+
+        if (!activo && actor.getId().equals(usuario.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No puedes desactivar tu propia cuenta de superusuario."
+            );
+        }
+
+        if (!activo) {
+            protegerUltimoSuperUsuario(usuario);
+        }
+
+        boolean estadoAnterior = usuario.isActivo();
+        usuario.setActivo(activo);
+        Usuario actualizado = usuarioRepository.save(usuario);
+        registrarAuditoria(
+                actor,
+                actualizado,
+                activo ? "ACTIVACION" : "DESACTIVACION",
+                null,
+                null,
+                estadoAnterior,
+                activo
+        );
+        return convertir(actualizado);
+    }
+
+    // DELETE se conserva como alias compatible de desactivación lógica.
+    @Transactional
+    public void desactivar(
+            Long id,
+            String correoActor
+    ) {
+        cambiarEstado(id, false, correoActor);
+    }
+
+
+    private Usuario exigirSuperUsuario(String correoActor) {
+
+        if (correoActor == null || correoActor.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No se pudo identificar al usuario autenticado."
+            );
+        }
+
+        Usuario actor = usuarioRepository
+                .findByCorreoIgnoreCase(correoActor)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "El usuario autenticado ya no existe."
+                        )
+                );
+
+        if (!actor.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "La cuenta del usuario autenticado está inactiva."
+            );
+        }
+
+        if (!ROL_SUPER_USUARIO.equalsIgnoreCase(
+                actor.getRol().getNombre()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo un SUPER_USUARIO puede administrar usuarios."
+            );
+        }
+
+        return actor;
+    }
+
+
+    private String normalizarRol(String rol) {
+
+        String nombreRol = rol == null
+                ? ""
+                : rol.trim().toUpperCase(Locale.ROOT);
+
+        if (!ROLES_PERMITIDOS.contains(nombreRol)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El rol indicado no es válido."
+            );
+        }
+
+        return nombreRol;
+    }
+
+
+    private void validarCambioRol(
+            Usuario actor,
+            Usuario usuario,
+            Rol nuevoRol
     ) {
 
-        Usuario usuario =
-                buscarEntidad(id);
+        String rolActual = usuario.getRol().getNombre();
 
-        sugerenciaRepository
-                .deleteByUsuarioId(id);
+        if (rolActual.equalsIgnoreCase(nuevoRol.getNombre())) {
+            return;
+        }
 
-        historialRepository
-                .deleteByUsuarioId(id);
+        if (actor.getId().equals(usuario.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No puedes cambiar tu propio rol de superusuario."
+            );
+        }
 
-        favoritoRepository
-                .deleteByUsuarioId(id);
+        if (usuario.isActivo()) {
+            protegerUltimoSuperUsuario(usuario);
+        }
+    }
 
-        usuarioRepository
-                .delete(usuario);
+
+    private void protegerUltimoSuperUsuario(Usuario usuario) {
+
+        if (!ROL_SUPER_USUARIO.equalsIgnoreCase(
+                usuario.getRol().getNombre()
+        )) {
+            return;
+        }
+
+        if (!usuario.isActivo()) {
+            return;
+        }
+
+        List<Usuario> superUsuarios =
+                usuarioRepository.findActiveByRolNombreForUpdate(
+                        ROL_SUPER_USUARIO
+                );
+
+        if (superUsuarios.size() <= 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede desactivar ni degradar al último SUPER_USUARIO activo."
+            );
+        }
+    }
+
+    private void registrarCambioRolSiAplica(
+            Usuario actor,
+            Usuario usuario,
+            String rolAnterior
+    ) {
+        String rolNuevo = usuario.getRol().getNombre();
+        if (!rolAnterior.equalsIgnoreCase(rolNuevo)) {
+            registrarAuditoria(
+                    actor,
+                    usuario,
+                    "CAMBIO_ROL",
+                    rolAnterior,
+                    rolNuevo,
+                    null,
+                    null
+            );
+        }
+    }
+
+    private void registrarAuditoria(
+            Usuario actor,
+            Usuario usuario,
+            String accion,
+            String rolAnterior,
+            String rolNuevo,
+            Boolean estadoAnterior,
+            Boolean estadoNuevo
+    ) {
+        AuditoriaUsuario auditoria = new AuditoriaUsuario();
+        auditoria.setActor(actor);
+        auditoria.setUsuario(usuario);
+        auditoria.setAccion(accion);
+        auditoria.setRolAnterior(rolAnterior);
+        auditoria.setRolNuevo(rolNuevo);
+        auditoria.setEstadoAnterior(estadoAnterior);
+        auditoria.setEstadoNuevo(estadoNuevo);
+        auditoriaUsuarioRepository.save(auditoria);
     }
 
 
@@ -377,7 +559,9 @@ public class UsuarioCrudService {
                 usuario.getId(),
                 usuario.getNombre(),
                 usuario.getCorreo(),
-                usuario.getRol().getNombre()
+                usuario.getRol().getNombre(),
+                usuario.isActivo(),
+                usuario.getFechaRegistro()
         );
     }
 }

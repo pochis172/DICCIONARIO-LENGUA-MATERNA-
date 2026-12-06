@@ -66,6 +66,13 @@ public class UserService {
                         )
                 );
 
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "La cuenta del usuario autenticado está inactiva."
+            );
+        }
+
         return usuario.getId();
     }
 

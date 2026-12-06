@@ -40,6 +40,34 @@ public interface PalabraRepository extends JpaRepository<Palabra, Long> {
     );
 
     @Query("""
+        select p from Palabra p
+        where (:q is null or :q = '' or lower(p.espanol) like lower(concat('%', :q, '%')))
+          and (:lenguaId is null or p.lengua.id = :lenguaId)
+          and (:categoria is null or :categoria = '' or lower(p.categoria) = lower(:categoria))
+          and (:puebloComunidad is null or :puebloComunidad = ''
+               or lower(p.puebloComunidad) = lower(:puebloComunidad))
+          and (:regionId is null or p.region.id = :regionId)
+        order by case when :q is not null and :q <> ''
+                      and lower(p.espanol) = lower(:q) then 0 else 1 end,
+                 p.espanol
+        """)
+    List<Palabra> filtrar(
+            @Param("q") String q,
+            @Param("lenguaId") Long lenguaId,
+            @Param("categoria") String categoria,
+            @Param("puebloComunidad") String puebloComunidad,
+            @Param("regionId") Long regionId
+    );
+
+    @Query("""
+        select distinct p.puebloComunidad
+        from Palabra p
+        where p.puebloComunidad is not null and trim(p.puebloComunidad) <> ''
+        order by p.puebloComunidad
+        """)
+    List<String> listarPueblosComunidad();
+
+    @Query("""
         select distinct p.categoria
         from Palabra p
         order by p.categoria

@@ -16,7 +16,7 @@ Aplicación **web** académica para consultar palabras en español y obtener su 
 
 ### Público
 - Buscar palabra en español.
-- Filtrar por lengua.
+- Filtrar por lengua, categoría, pueblo/comunidad y región/territorio.
 - Ver traducción, significado y ejemplos.
 - Reproducir audio cuando exista.
 - Explorar categorías.
@@ -28,21 +28,31 @@ Aplicación **web** académica para consultar palabras en español y obtener su 
 - Enviar sugerencias de nuevas palabras.
 - Editar/eliminar sugerencias mientras estén pendientes.
 - Consultar estado de la sugerencia.
+- Consultar motivo y responsable de una decisión de moderación.
 - Editar nombre y cambiar contraseña.
 
 ### Administrador
 - Crear, consultar, editar y eliminar palabras.
-- Gestionar traducción, significado, ejemplo y audio.
+- Gestionar traducción, significado, ejemplo, pueblo/comunidad y región de procedencia.
 - Subir archivos de audio (MP3, WAV, OGG, M4A).
-- Ver sugerencias.
-- Convertir una sugerencia en palabra oficial.
-- Aprobar/rechazar/devolver a pendiente una sugerencia.
+- Los audios se guardan en el directorio configurado por `AUDIO_STORAGE_DIR` (por defecto `uploads/audio`) y se sirven desde `/uploads/audio/**`. Los archivos subidos se limitan a 12 MB y se valida su firma de formato; no se aceptan rutas locales ni URLs arbitrarias como audio nuevo.
+- Administrador y superusuario pueden moderar sugerencias; la aprobación publica la palabra y cambia el estado en una sola transacción.
+- Rechazar una sugerencia requiere motivo; no se permite reabrir una propuesta ya revisada.
+
+### Superusuario
+- Consultar usuarios con búsqueda por nombre/correo y filtros por rol y estado.
+- Cambiar roles y activar/desactivar cuentas.
+- Consultar fecha de registro y estado sin exponer contraseñas.
+- Los cambios de roles/estado y las decisiones de moderación se conservan en tablas de auditoría.
+- Desactivar una cuenta conserva sus datos y revoca el acceso de tokens existentes.
 
 ## Base de datos
 
 La implementación usa las entidades documentadas en el proyecto:
 
-`roles`, `usuarios`, `regiones`, `lenguas`, `palabras`, `traducciones`, `ejemplos`, `audios`, `historial`, `favoritos` y `sugerencias`.
+`roles`, `usuarios`, `regiones`, `lenguas`, `palabras`, `traducciones`, `ejemplos`, `audios`, `historial`, `favoritos`, `sugerencias`, `historial_moderacion_sugerencias` y `historial_administracion_usuarios`.
+
+Las cuentas incluyen estado activo y fecha de registro. Las sugerencias conservan significado, ejemplo, categoría, motivo de rechazo y datos del revisor. Las palabras tienen procedencia opcional por pueblo/comunidad y región; las entradas antiguas permanecen válidas con esos campos vacíos. Hibernate actualiza el esquema mediante `spring.jpa.hibernate.ddl-auto=update`; antes de desplegar una versión sobre una base existente, se recomienda respaldarla y verificar la actualización aditiva del esquema.
 
 ### Notas de diseño
 
@@ -75,6 +85,8 @@ La aplicación necesita la variable `JWT_SECRET` (mínimo 32 caracteres) para fi
 $env:JWT_SECRET="una-clave-larga-de-al-menos-32-caracteres"
 .\mvnw.cmd spring-boot:run
 ```
+
+En despliegues con almacenamiento persistente, define `AUDIO_STORAGE_DIR` para apuntar a un directorio de archivos persistente y compartido por la instancia que sirve la aplicación.
 
 Si tu MySQL tiene contraseña, define también `DB_PASSWORD` antes de iniciar:
 
@@ -130,13 +142,17 @@ src/main/resources/static/
 ├── login.html
 ├── registro.html
 ├── perfil.html
-└── admin.html
+├── admin.html
+└── usuarios.html
 ```
 
 ## API principal
 
 - `GET /api/diccionario/buscar?q=Agua`
 - `GET /api/diccionario/palabras`
+- `GET /api/diccionario/palabras?q=&categoria=&lenguaId=&puebloComunidad=&regionId=`
+- `GET /api/diccionario/regiones`
+- `GET /api/diccionario/pueblos-comunidades`
 - `GET /api/diccionario/categorias`
 - `GET /api/diccionario/lenguas`
 - `POST /api/auth/register`
@@ -145,9 +161,15 @@ src/main/resources/static/
 - `GET /api/usuario/favoritos`
 - `GET /api/usuario/historial`
 - `POST /api/sugerencias`
+- `GET /api/sugerencias/mias`
 - `GET /api/admin/palabras`
 - `POST /api/admin/palabras`
+- `POST /api/admin/audio/upload` (EDITOR, ADMINISTRADOR o SUPER_USUARIO)
 - `GET /api/admin/sugerencias`
+- `PATCH /api/admin/sugerencias/{id}/estado` (requiere ADMINISTRADOR o SUPER_USUARIO; aprobación atómica o rechazo con motivo)
+- `GET /api/usuarios?q=&rol=&activo=` (solo SUPER_USUARIO)
+- `PATCH /api/usuarios/{id}/rol` (solo SUPER_USUARIO)
+- `PATCH /api/usuarios/{id}/estado` (solo SUPER_USUARIO)
 
 ## Documentación incluida
 

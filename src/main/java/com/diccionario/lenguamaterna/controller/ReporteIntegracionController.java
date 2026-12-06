@@ -31,9 +31,7 @@ public class ReporteIntegracionController {
         this.reporteMicroservicioClient = reporteMicroservicioClient;
     }
 
-    @PreAuthorize(
-            "hasAnyRole('EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO')"
-    )
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
     @GetMapping(
             value = "/palabras/{id}/pdf",
             produces = MediaType.APPLICATION_PDF_VALUE
