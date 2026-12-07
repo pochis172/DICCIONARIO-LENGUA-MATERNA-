@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Diccionario de Lenguas Maternas: palabras, lenguas y territorios." />
+  <title>Diccionario de Lenguas Maternas</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/dictionary.css" />
+</head>
+<body class="dictionary-app">
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar" aria-label="Navegación principal">
+    <a class="brand app-brand" href="/" aria-label="Diccionario de Lenguas Maternas, inicio">
+      <img class="brand-logo" src="/img/logo.svg" alt="" width="62" height="44" />
+      <span class="brand-text">Diccionario de Lenguas Maternas<small>Lenguas y territorios</small></span>
+    </a>
+
+    <p class="sidebar-label">Explorar</p>
+    <nav class="primary-nav">
+      <button class="nav-item active" type="button" data-section-link="home"><span class="nav-icon" aria-hidden="true">⌂</span>Inicio</button>
+      <button class="nav-item" type="button" data-section-link="words"><span class="nav-icon" aria-hidden="true">Aa</span>Palabras</button>
+      <button class="nav-item" type="button" data-section-link="categories"><span class="nav-icon" aria-hidden="true">▦</span>Categorías</button>
+      <button class="nav-item" type="button" data-section-link="peoples"><span class="nav-icon" aria-hidden="true">◉</span>Pueblos indígenas</button>
+      <button class="nav-item" type="button" data-section-link="peoplesTerritories"><span class="nav-icon" aria-hidden="true">◈</span>Pueblos y territorios</button>
+      <button class="nav-item" type="button" data-section-link="regions"><span class="nav-icon" aria-hidden="true">⌖</span>Regiones</button>
+      <button class="nav-item" type="button" data-section-link="territory"><span class="nav-icon" aria-hidden="true">⌘</span>Territorio</button>
+      <button class="nav-item hidden" type="button" data-usuario-only data-section-link="favorites"><span class="nav-icon" aria-hidden="true">♡</span>Favoritos</button>
+      <button class="nav-item hidden" type="button" data-usuario-only data-section-link="history"><span class="nav-icon" aria-hidden="true">◷</span>Historial</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a data-user-only class="hidden sidebar-utility" href="/panel.html"><span class="nav-icon" aria-hidden="true">◫</span>Mi panel</a>
+      <a data-admin-only class="hidden sidebar-utility" href="/admin.html"><span class="nav-icon" aria-hidden="true">⚙</span>Administración</a>
+      <a data-reportes-only class="hidden sidebar-utility" href="/diccionario.html#palabras" title="Selecciona una palabra en Palabras para descargar su ficha PDF"><span class="nav-icon" aria-hidden="true">▤</span>Fichas PDF</a>
+      <a data-super-user-only class="hidden sidebar-utility" href="/panel.html#usuarios"><span class="nav-icon" aria-hidden="true">♙</span>Usuarios</a>
+      <div class="sidebar-auth" data-guest-only>
+        <p>Accede para guardar tus palabras favoritas y consultar tu historial.</p>
+        <a class="btn btn-primary btn-block" href="/login.html">Ingresar</a>
+        <a class="sidebar-register" href="/registro.html">Crear una cuenta</a>
+      </div>
+      <div class="sidebar-account hidden" data-user-only>
+        <a class="account-mini" href="/perfil.html">
+          <span class="avatar" data-profile-initials aria-hidden="true">DM</span>
+          <span><strong data-profile-name>Mi perfil</strong><small data-profile-role></small></span>
+        </a>
+        <button class="sidebar-logout" type="button" data-logout>Cerrar sesión</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰</button>
+      <form id="searchForm" class="top-search" role="search">
+        <label class="sr-only" for="searchInput">Buscar palabra en español</label>
+        <input id="searchInput" autocomplete="off" placeholder="Buscar una palabra…" />
+        <label class="sr-only" for="languageSelect">Filtrar por lengua</label>
+        <select id="languageSelect"><option value="">Todas las lenguas</option></select>
+        <label class="sr-only" for="categoryFilter">Filtrar por categoría</label>
+        <select id="categoryFilter"><option value="">Todas las categorías</option></select>
+        <button class="btn btn-primary search-submit" type="submit">Buscar</button>
+        <button class="clear-search" id="clearSearch" type="button" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">×</button>
+      </form>
+      <div class="topbar-actions">
+        <a class="profile-chip hidden" data-user-only href="/perfil.html">
+          <span class="avatar avatar-small" data-profile-initials aria-hidden="true">DM</span>
+          <span class="profile-copy"><strong data-profile-name>Mi perfil</strong><small data-profile-role></small></span>
+        </a>
+        <div class="guest-actions" data-guest-only>
+          <a class="login-link" href="/login.html">Ingresar</a>
+          <a class="btn btn-primary btn-sm" href="/registro.html">Registrarse</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <section id="homeView" class="app-view is-active" aria-labelledby="homeTitle">
+        <div class="home-hero">
+          <div class="home-copy">
+            <span class="eyebrow">Memoria, lengua y territorio</span>
+            <h1 id="homeTitle">Cada palabra conserva una historia.</h1>
+            <p>Explora traducciones, significados y ejemplos registrados en el diccionario. Recorre las palabras por categoría, pueblo o región.</p>
+            <div class="home-actions">
+              <button class="btn btn-primary" type="button" data-go-section="categories">Explorar categorías</button>
+              <button class="btn btn-secondary" type="button" data-go-section="peoples">Conocer los pueblos</button>
+            </div>
+          </div>
+          <div class="home-visual" aria-label="Espacio de identidad del diccionario">
+            <div class="visual-ring visual-ring-one"></div>
+            <div class="visual-ring visual-ring-two"></div>
+            <div class="visual-center"><span aria-hidden="true">DM</span><strong>Lenguas<br>maternas</strong></div>
+            <span class="visual-note">Conocimiento vivo</span>
+          </div>
+        </div>
+
+        <div class="home-stats" aria-label="Resumen del diccionario">
+          <article><span class="stat-icon" aria-hidden="true">▦</span><div><strong id="categoryStat">—</strong><small>Categorías</small></div></article>
+          <article><span class="stat-icon" aria-hidden="true">◉</span><div><strong id="peopleStat">—</strong><small>Pueblos y comunidades</small></div></article>
+          <article><span class="stat-icon" aria-hidden="true">⌖</span><div><strong id="regionStat">—</strong><small>Regiones registradas</small></div></article>
+        </div>
+
+        <div class="content-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">Explora el diccionario</span><h2>Palabras recientes</h2><p>Registros disponibles en el diccionario.</p></div>
+            <button class="text-action" type="button" data-go-section="words">Ver todas las palabras <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="recentWords" class="grid grid-3"></div>
+        </div>
+          <div class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">Diversidad cultural</span>
+                <h2>Pueblos indígenas de Colombia</h2>
+                <p>Conoce los pueblos y comunidades registrados en el diccionario.</p>
+              </div>
+              <button class="text-action" type="button" data-go-section="peoples">
+                Ver todos →
+              </button>
+            </div>
+            <div id="homePeople" class="grid grid-3"></div>
+          </div>
+      </section>
+
+      <section id="wordsView" class="app-view" aria-labelledby="wordsTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Vocabulario publicado</span>
+          <h1 id="wordsTitle">Palabras</h1>
+          <p>Consulta las palabras publicadas con su traducción, lengua, categoría y significado. Puedes buscar por texto y filtrar por lengua o categoría.</p>
+        </div>
+        <form id="wordsFilter" class="words-filter" role="search">
+          <label class="sr-only" for="wordsQuery">Buscar palabra</label>
+          <input id="wordsQuery" autocomplete="off" placeholder="Buscar palabra, traducción o significado…" />
+          <label class="sr-only" for="wordsLanguage">Filtrar por lengua</label>
+          <select id="wordsLanguage"><option value="">Todas las lenguas</option></select>
+          <label class="sr-only" for="wordsCategory">Filtrar por categoría</label>
+          <select id="wordsCategory"><option value="">Todas las categorías</option></select>
+          <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+          <button class="btn btn-outline btn-sm" type="reset">Limpiar</button>
+        </form>
+        <p id="wordsCount" class="muted words-count" aria-live="polite"></p>
+        <div class="category-workspace">
+          <section class="category-list-panel" aria-label="Lista de palabras">
+            <h3>Palabras</h3>
+            <div id="wordsList" class="word-list"></div>
+          </section>
+          <section id="wordsDetail" class="category-detail" aria-label="Detalle de la palabra seleccionada">
+            <div class="empty detail-empty">Selecciona una palabra para consultar su ficha.</div>
+          </section>
+        </div>
+      </section>
+
+      <section id="categoriesView" class="app-view" aria-labelledby="categoriesTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Explora por tema</span>
+          <h1 id="categoriesTitle">Categorías</h1>
+          <p>Selecciona una categoría para explorar sus palabras y consultar la ficha de cada registro.</p>
+        </div>
+        <div id="categoryList" class="categories category-tiles" aria-label="Categorías disponibles"></div>
+        <div id="categoryResults" class="category-explorer hidden" aria-live="polite">
+          <div class="section-heading category-heading">
+            <div><span class="eyebrow">Categoría seleccionada</span><h2 id="categoryTitle"></h2><p id="categoryDescription"></p></div>
+            <span id="categoryCount" class="muted category-count"></span>
+          </div>
+          <div class="category-workspace">
+            <section class="category-list-panel" aria-label="Palabras de la categoría">
+              <h3>Palabras</h3>
+              <div id="categoryWords" class="word-list"></div>
+            </section>
+            <section id="categoryDetail" class="category-detail" aria-label="Detalle de la palabra seleccionada">
+              <div class="empty detail-empty">Selecciona una palabra para consultar su ficha.</div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="peoplesView" class="app-view" aria-labelledby="peoplesTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Territorios y comunidades</span>
+          <h1 id="peoplesTitle">Pueblos indígenas y comunidades</h1>
+          <p>Pueblos y comunidades del catálogo del diccionario. La descripción e imagen cultural se muestran solo si existen datos verificados.</p>
+        </div>
+        <div id="peopleList" class="entity-grid"></div>
+        <section id="peopleAdminUpload" class="catalog-upload-panel hidden" aria-label="Administrar fotografias de pueblos"></section>
+        <div id="peopleDetail" class="directory-detail hidden" aria-live="polite"></div>
+      </section>
+
+      <section id="peoplesTerritoriesView" class="app-view" aria-labelledby="peoplesTerritoriesTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Pueblos, departamentos y regiones</span>
+          <h1 id="peoplesTerritoriesTitle">Pueblos y territorios</h1>
+          <p>Pueblos y comunidades del catálogo con su relación territorial documentada: departamento, región natural y lengua, con la fuente de cada relación.</p>
+        </div>
+        <form id="ptFilter" class="words-filter" role="search">
+          <label class="sr-only" for="ptQuery">Buscar pueblo, departamento o lengua</label>
+          <input id="ptQuery" autocomplete="off" placeholder="Buscar pueblo, departamento o lengua…" />
+          <label class="sr-only" for="ptRegion">Filtrar por región natural</label>
+          <select id="ptRegion"><option value="">Todas las regiones</option></select>
+          <label class="sr-only" for="ptTipo">Filtrar por tipo</label>
+          <select id="ptTipo"><option value="">Todos los tipos</option></select>
+          <button class="btn btn-outline btn-sm" type="reset">Limpiar</button>
+        </form>
+        <div id="ptProposal" class="pt-proposal hidden"></div>
+        <p id="ptCount" class="muted words-count" aria-live="polite"></p>
+        <div id="ptList" class="entity-grid"></div>
+        <div id="ptDetail" class="directory-detail hidden" aria-live="polite"></div>
+      </section>
+
+      <section id="regionsView" class="app-view" aria-labelledby="regionsTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Exploración territorial</span>
+          <h1 id="regionsTitle">Regiones</h1>
+          <p>Consulta las regiones registradas y las lenguas, comunidades y palabras asociadas en los datos disponibles.</p>
+        </div>
+        <div id="regionList" class="entity-grid"></div>
+        <section id="regionAdminUpload" class="catalog-upload-panel hidden" aria-label="Administrar fotografias de regiones"></section>
+        <div id="regionDetail" class="directory-detail hidden" aria-live="polite"></div>
+      </section>
+
+      <section id="territoryView" class="app-view" aria-labelledby="territoryTitle">
+        <div class="page-intro">
+          <span class="eyebrow">Navegación territorial</span>
+          <h1 id="territoryTitle">Territorio</h1>
+          <p>Recorre el catálogo: región natural → departamento → pueblo o comunidad → lengua → palabras. Solo se muestran relaciones registradas con su fuente documental.</p>
+        </div>
+        <nav id="territoryTrail" class="territory-trail" aria-label="Ruta territorial seleccionada"></nav>
+        <div id="territoryStage" class="territory-stage" aria-live="polite"></div>
+      </section>
+
+      <section id="searchResults" class="app-view" aria-labelledby="searchTitle">
+        <div class="page-intro search-intro">
+          <span class="eyebrow">Resultados del diccionario</span>
+          <h1 id="searchTitle">Búsqueda</h1>
+          <p id="resultCount" aria-live="polite"></p>
+        </div>
+        <div id="resultDetail" class="search-detail hidden"></div>
+        <div id="resultList" class="grid grid-3"></div>
+      </section>
+
+      <section id="favoritesView" class="app-view" aria-labelledby="favoritesTitle">
+        <div class="page-intro"><span class="eyebrow">Tu colección</span><h1 id="favoritesTitle">Favoritos</h1><p>Palabras guardadas para consultarlas más adelante.</p></div>
+        <div id="favoritesList" class="grid grid-3"></div>
+      </section>
+
+      <section id="historyView" class="app-view" aria-labelledby="historyTitle">
+        <div class="page-intro history-heading">
+          <div><span class="eyebrow">Consultas personales</span><h1 id="historyTitle">Historial</h1><p>Tus últimas búsquedas registradas.</p></div>
+          <button id="clearHistory" class="btn btn-outline btn-sm hidden" type="button">Limpiar historial</button>
+        </div>
+        <div id="historyList" class="list"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer"><strong>Diccionario de Lenguas Maternas</strong><span>Preservación lingüística y cultural</span></footer>
+  </div>
+</div>
+<div class="mobile-backdrop" id="mobileBackdrop" hidden></div>
+
+<script src="/js/api.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

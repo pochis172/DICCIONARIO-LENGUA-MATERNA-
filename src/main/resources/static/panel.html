@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi panel | Diccionario de Lenguas Maternas de Colombia</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/panel.css" />
+</head>
+<body class="panel-app" data-rol="">
+<header class="cabecera">
+  <button class="barra-menu" id="barraMenu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="lateral">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+  </button>
+  <a class="cabecera-marca" href="/" aria-label="Diccionario de Lenguas Maternas de Colombia, ir a la portada">
+    <img src="/img/logo.svg" alt="" width="124" height="88" />
+    <span>Diccionario de<strong>Lenguas Maternas</strong>de Colombia</span>
+  </a>
+  <p class="cabecera-lema">Conocimiento, lengua<br />y memoria de nuestros pueblos</p>
+  <div class="cabecera-tejido" aria-hidden="true"></div>
+
+  <form class="cabecera-busqueda hidden" id="barraBusqueda" role="search">
+    <label class="sr-only" for="barraBusquedaTexto">Buscar en el diccionario</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+    <input id="barraBusquedaTexto" placeholder="Buscar en el diccionario…" autocomplete="off" />
+  </form>
+
+  <div class="cabecera-acciones">
+    <div class="desplegable">
+      <button class="boton-icono" id="botonNotificaciones" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notificaciones">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+        <span class="contador hidden" id="contadorNotificaciones"></span>
+      </button>
+      <div class="desplegable-panel hidden" id="panelNotificaciones" role="region" aria-label="Notificaciones"></div>
+    </div>
+    <div class="desplegable">
+      <button class="cabecera-usuario" id="botonUsuario" type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="avatar" id="avatarIniciales" aria-hidden="true"></span>
+        <span class="cabecera-usuario-texto"><strong id="nombreUsuario">Mi cuenta</strong><small class="insignia-rol" id="rolUsuario"></small></span>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div class="desplegable-panel desplegable-menu hidden" id="menuUsuario">
+        <a href="#perfil">Mi perfil</a>
+        <button type="button" data-logout>Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="panel-shell">
+  <aside class="lateral" id="lateral" aria-label="Menú del panel">
+    <nav class="lateral-menu" id="menuRol"></nav>
+  </aside>
+  <div class="lateral-fondo" id="lateralFondo"></div>
+
+  <div class="panel-principal">
+    <main class="contenido" id="contenido" tabindex="-1" aria-live="polite">
+      <div class="vacio">Cargando tu panel…</div>
+    </main>
+    <div class="franja-tejida" aria-hidden="true"></div>
+  </div>
+</div>
+
+<dialog class="dialogo" id="dialogo">
+  <div class="dialogo-cabecera">
+    <h2 id="dialogoTitulo">Detalle</h2>
+    <button type="button" class="dialogo-cerrar" id="dialogoCerrar" aria-label="Cerrar">×</button>
+  </div>
+  <div id="dialogoCuerpo"></div>
+</dialog>
+
+<script src="/js/api.js"></script>
+<script src="/js/panel.js"></script>
+</body>
+</html>

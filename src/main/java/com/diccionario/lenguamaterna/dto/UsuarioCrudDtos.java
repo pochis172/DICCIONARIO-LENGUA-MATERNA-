@@ -97,7 +97,11 @@ public final class UsuarioCrudDtos {
 
             boolean activo,
 
-            LocalDateTime fechaRegistro
+            LocalDateTime fechaRegistro,
+
+            boolean eliminado,
+
+            LocalDateTime fechaEliminacion
 
     ) {
     }

@@ -16,7 +16,7 @@ import java.security.MessageDigest;
 @Component
 public class InternalServiceAuthFilter extends OncePerRequestFilter {
 
-    private static final String PDF_PATH = "/api/reportes/pdf";
+    private static final String HEALTH_PATH = "/api/reportes/health";
     private static final String TOKEN_HEADER = "X-Internal-Token";
     private static final int MIN_TOKEN_LENGTH = 32;
 
@@ -30,8 +30,12 @@ public class InternalServiceAuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !"POST".equalsIgnoreCase(request.getMethod()) || !PDF_PATH.equals(path);
+        // Todo exige token salvo GET /health. Se usa la ruta del servlet (ya
+        // decodificada y sin parámetros ";...") para que variantes como
+        // "/pdf;x=1" o "/%70df" no esquiven la comprobación.
+        String pathInfo = request.getPathInfo();
+        String path = request.getServletPath() + (pathInfo == null ? "" : pathInfo);
+        return "GET".equalsIgnoreCase(request.getMethod()) && HEALTH_PATH.equals(path);
     }
 
     @Override

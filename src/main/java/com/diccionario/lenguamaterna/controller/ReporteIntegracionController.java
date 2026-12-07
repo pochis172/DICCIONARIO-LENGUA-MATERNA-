@@ -13,6 +13,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Ruta heredada de reportes PDF.
+ *
+ * La ruta oficial es GET /api/usuario/palabras/{id}/pdf (ReporteUsuarioController).
+ * Ambas delegan en el mismo ReportePdfService y aplican la misma politica
+ * (solo USUARIO; EDITOR, ADMINISTRADOR y SUPER_USUARIO reciben 403).
+ * Se conserva por compatibilidad con clientes y pruebas existentes; el
+ * frontend ya no la utiliza.
+ */
+@Deprecated(since = "2026-12")
 @RestController
 @RequestMapping("/api/admin/reportes")
 public class ReporteIntegracionController {
@@ -25,7 +35,7 @@ public class ReporteIntegracionController {
         this.reportePdfService = reportePdfService;
     }
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
+    @PreAuthorize("hasRole('USUARIO')")
     @GetMapping(
             value = "/palabras/{id}/pdf",
             produces = MediaType.APPLICATION_PDF_VALUE

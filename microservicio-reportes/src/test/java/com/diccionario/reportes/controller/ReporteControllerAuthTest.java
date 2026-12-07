@@ -45,6 +45,16 @@ class ReporteControllerAuthTest {
     }
 
     @Test
+    void variantesDeRutaNoEsquivanElToken() throws Exception {
+        for (String ruta : new String[]{"/api/reportes/pdf;x=1", "/api/reportes/%70df"}) {
+            mockMvc.perform(post(java.net.URI.create(ruta))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(REQUEST))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
     void rechazaTokensInternosIncorrectos() throws Exception {
         mockMvc.perform(post("/api/reportes/pdf")
                         .header("X-Internal-Token", "incorrecto")

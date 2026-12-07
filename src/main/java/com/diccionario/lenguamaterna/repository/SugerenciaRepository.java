@@ -24,4 +24,6 @@ public interface SugerenciaRepository
     Optional<Sugerencia> findByIdForUpdate(@Param("id") Long id);
 
     void deleteByUsuarioId(Long usuarioId);
+
+    long countByEstado(String estado);
 }

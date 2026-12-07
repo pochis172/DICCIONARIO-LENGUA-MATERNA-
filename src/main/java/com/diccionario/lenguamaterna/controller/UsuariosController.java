@@ -1,5 +1,7 @@
 package com.diccionario.lenguamaterna.controller;
 
+import com.diccionario.lenguamaterna.entity.AuditoriaCatalogo.TipoAccion;
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import com.diccionario.lenguamaterna.dto.AsignarRolRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.ActualizarUsuarioRequest;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.CrearUsuarioRequest;
@@ -62,6 +64,7 @@ public class UsuariosController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String rol,
             @RequestParam(required = false) Boolean activo,
+            @RequestParam(required = false) String estado,
             Authentication authentication
     ) {
 
@@ -70,7 +73,8 @@ public class UsuariosController {
                         authentication.getName(),
                         q,
                         rol,
-                        activo
+                        activo,
+                        estado
                 )
         );
     }
@@ -126,6 +130,8 @@ public class UsuariosController {
             Authentication authentication
     ) {
 
+        AuditoriaContexto.describir(TipoAccion.CAMBIO_ROL,
+                "Cambio de rol de una cuenta a " + AdministracionController.nombreRol(request.rol()));
         return ResponseEntity.ok(
                 usuarioCrudService.asignarRol(
                         id,
@@ -142,6 +148,8 @@ public class UsuariosController {
             @Valid @RequestBody EstadoCuentaRequest request,
             Authentication authentication
     ) {
+        AuditoriaContexto.describir(TipoAccion.CAMBIO_ESTADO_CUENTA,
+                Boolean.TRUE.equals(request.activo()) ? "Activación de una cuenta" : "Desactivación de una cuenta");
         return ResponseEntity.ok(
                 usuarioCrudService.cambiarEstado(
                         id,
@@ -152,7 +160,8 @@ public class UsuariosController {
     }
 
 
-    // Compatibilidad: DELETE realiza una desactivación lógica y conserva los datos.
+    // ELIMINACION LOGICA: la cuenta queda inactiva y marcada como eliminada;
+    // se conservan su historial, sus aportes y la auditoria.
     @PreAuthorize("hasRole('SUPER_USUARIO')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
@@ -160,7 +169,7 @@ public class UsuariosController {
             Authentication authentication
     ) {
 
-        usuarioCrudService.desactivar(
+        usuarioCrudService.eliminar(
                 id,
                 authentication.getName()
         );

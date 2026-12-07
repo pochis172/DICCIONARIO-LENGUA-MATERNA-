@@ -1,11 +1,15 @@
 package com.diccionario.lenguamaterna.controller;
 
+import com.diccionario.lenguamaterna.entity.AuditoriaCatalogo.TipoAccion;
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.ActualizarPalabraRequest;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraRequest;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraResponse;
 import com.diccionario.lenguamaterna.dto.UserDtos.EstadoSugerenciaRequest;
 import com.diccionario.lenguamaterna.dto.UserDtos.SugerenciaResponse;
+import com.diccionario.lenguamaterna.security.RolActual;
 import com.diccionario.lenguamaterna.service.AdminService;
+import com.diccionario.lenguamaterna.service.EditorialService;
 
 import jakarta.validation.Valid;
 
@@ -45,14 +49,17 @@ public class AdminController {
             );
 
     private final AdminService adminService;
+    private final EditorialService editorialService;
 
     @Value("${app.storage.audio-dir:uploads/audio}")
     private String audioStorageDirectory;
 
     public AdminController(
-            AdminService adminService
+            AdminService adminService,
+            EditorialService editorialService
     ) {
         this.adminService = adminService;
+        this.editorialService = editorialService;
     }
 
 
@@ -76,11 +83,19 @@ public class AdminController {
     @PostMapping("/palabras")
     public ResponseEntity<PalabraResponse> crearPalabra(
             @Valid
-            @RequestBody PalabraRequest request
+            @RequestBody PalabraRequest request,
+            Authentication authentication
     ) {
 
         PalabraResponse creada =
                 adminService.crear(request);
+
+        // EDITOR -> BORRADOR; ADMINISTRADOR/SUPER_USUARIO -> PUBLICADA.
+        editorialService.registrarCreacion(
+                creada.id(),
+                authentication.getName(),
+                RolActual.de(authentication)
+        );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -95,15 +110,14 @@ public class AdminController {
     public ResponseEntity<PalabraResponse> editarPalabra(
             @PathVariable Long id,
             @Valid
-            @RequestBody PalabraRequest request
+            @RequestBody PalabraRequest request,
+            Authentication authentication
     ) {
 
-        return ResponseEntity.ok(
-                adminService.editar(
-                        id,
-                        request
-                )
-        );
+        PalabraResponse editada = adminService.editar(id, request);
+        editorialService.registrarModificacion(
+                id, authentication.getName(), RolActual.de(authentication));
+        return ResponseEntity.ok(editada);
     }
 
 
@@ -114,7 +128,8 @@ public class AdminController {
     public ResponseEntity<PalabraResponse> actualizarDatosPalabra(
             @PathVariable Long id,
             @Valid
-            @RequestBody ActualizarPalabraRequest request
+            @RequestBody ActualizarPalabraRequest request,
+            Authentication authentication
     ) {
 
         PalabraResponse actualizada =
@@ -122,6 +137,8 @@ public class AdminController {
                         id,
                         request
                 );
+        editorialService.registrarModificacion(
+                id, authentication.getName(), RolActual.de(authentication));
 
         return ResponseEntity.ok(
                 actualizada
@@ -165,6 +182,13 @@ public class AdminController {
             @RequestBody EstadoSugerenciaRequest request,
             Authentication authentication
     ) {
+
+        String estadoSolicitado = request.estado() == null ? "" : request.estado().trim().toUpperCase();
+        if (estadoSolicitado.startsWith("APROB")) {
+            AuditoriaContexto.describir(TipoAccion.APROBACION, "Aprobación de una sugerencia");
+        } else if (estadoSolicitado.startsWith("RECHAZ")) {
+            AuditoriaContexto.describir(TipoAccion.RECHAZO, "Rechazo de una sugerencia");
+        }
 
         return adminService
                 .cambiarEstadoSugerencia(

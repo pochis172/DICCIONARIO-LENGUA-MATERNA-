@@ -13,17 +13,17 @@
 <header class="nav">
   <div class="container nav-inner">
     <a class="brand" href="/">
-      <span class="brand-mark">DM</span>
+      <img class="brand-logo" src="/img/logo.svg" alt="" width="62" height="44" />
       <span class="brand-text">
-        Diccionario Materno
+        Diccionario de Lenguas Maternas
         <small>Panel de administración</small>
       </span>
     </a>
 
     <nav class="nav-links">
-      <a href="/">Ver sitio</a>
+      <a href="/panel.html">Mi panel</a>
+      <a href="/diccionario.html">Diccionario</a>
       <a href="/perfil.html">Mi cuenta</a>
-      <a href="#reportes" data-panel="reports" data-reportes-only class="hidden">Reportes PDF</a>
       <button data-logout>Salir</button>
     </nav>
   </div>
@@ -52,7 +52,6 @@
     <button data-panel="suggestions" data-moderator-only class="hidden">
       Moderación de sugerencias
     </button>
-    <button data-panel="reports" data-reportes-only class="hidden">Reportes PDF</button>
   </aside>
 
   <section>
@@ -199,33 +198,6 @@
         class="list"
       ></div>
 
-    </div>
-
-    <div id="reports" class="panel">
-      <div class="panel-title">
-        <div>
-          <h2>Reportes PDF</h2>
-          <p class="muted">Genera y descarga el reporte de una palabra del diccionario.</p>
-        </div>
-      </div>
-
-      <form id="reportForm" class="form">
-        <div class="field">
-          <label for="reportWord">Palabra</label>
-          <select id="reportWord" required>
-            <option value="">Cargando palabras…</option>
-          </select>
-        </div>
-        <div id="reportMessage" class="form-message hidden" role="alert"></div>
-        <p id="reportProgress" class="muted hidden" role="status" aria-live="polite">
-          Generando el PDF…
-        </p>
-        <div class="actions">
-          <button id="generateReport" class="btn btn-primary" type="submit" disabled>
-            Generar PDF
-          </button>
-        </div>
-      </form>
     </div>
 
   </section>
@@ -504,7 +476,6 @@
 <script src="/js/api.js"></script>
 <script src="/js/admin.js"></script>
 <script src="/js/languages-admin.js"></script>
-<script src="/js/reportes.js"></script>
 
 </body>
 

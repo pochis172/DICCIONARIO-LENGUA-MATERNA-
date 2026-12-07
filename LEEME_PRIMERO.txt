@@ -2,6 +2,9 @@ DICCIONARIO DE LENGUAS MATERNAS - PROYECTO WEB
 
 1) Abre esta carpeta completa en Visual Studio Code.
 2) Inicia MySQL (por ejemplo desde XAMPP).
+   Si la base ya existía con una versión anterior, haz primero un
+   respaldo (mysqldump): al arrancar se agregan tablas y columnas
+   nuevas sin borrar datos. Detalle en README.md, sección 4.1.
 3) Abre la terminal de VS Code.
 4) Define la clave JWT (minimo 32 caracteres) y ejecuta en Windows:
 
@@ -16,6 +19,14 @@ DICCIONARIO DE LENGUAS MATERNAS - PROYECTO WEB
 6) Abre en el navegador:
 
    http://localhost:8080
+
+   Verás la portada pública. Inicia sesión para entrar a tu panel
+   (cada rol tiene su propio panel en /panel.html).
+
+7) Las fichas PDF (rol USUARIO) requieren iniciar también el
+   microservicio de reportes (puerto 8081) y definir la misma
+   variable MICROSERVICIO_REPORTES_TOKEN (minimo 32 caracteres) en
+   ambas terminales antes de arrancarlos: consulta README.md, sección 6.
 
 CONFIGURACIÓN MYSQL POR DEFECTO
 - servidor: localhost
@@ -33,4 +44,6 @@ USUARIOS DE DEMOSTRACIÓN (contraseña: 123456)
 - karen_usuario@diccionario.local (USUARIO)
 
 IMPORTANTE:
-La aplicación crea las tablas automáticamente con JPA y también se incluye database/schema.sql como respaldo académico.
+La aplicación crea y actualiza las tablas automáticamente con JPA.
+database/schema.sql es el esquema académico original y no incluye
+las tablas del flujo editorial.

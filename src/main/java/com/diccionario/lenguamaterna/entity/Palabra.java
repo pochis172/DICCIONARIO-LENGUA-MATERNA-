@@ -35,7 +35,72 @@ public class Palabra {
     @JoinColumn(name = "id_region")
     private Region region;
 
+    /** Informacion cultural documentada (opcional). */
+    @Column(name = "informacion_cultural", columnDefinition = "TEXT")
+    private String informacionCultural;
+
+    /** Fuente documental de la palabra (opcional, pero requerida para contenido verificado). */
+    @Column(name = "fuente_nombre", length = 300)
+    private String fuenteNombre;
+
+    @Column(name = "fuente_url", length = 1000)
+    private String fuenteUrl;
+
+    // ===== Flujo editorial (nulo = palabra anterior al flujo, publicada) =====
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_editorial", length = 20)
+    private EstadoEditorial estadoEditorial;
+
+    @Column(name = "creado_por", length = 150)
+    private String creadoPor;
+
+    @Column(name = "fecha_creacion")
+    private java.time.LocalDateTime fechaCreacion;
+
+    @Column(name = "modificado_por", length = 150)
+    private String modificadoPor;
+
+    @Column(name = "fecha_modificacion")
+    private java.time.LocalDateTime fechaModificacion;
+
+    @Column(name = "revisado_por", length = 150)
+    private String revisadoPor;
+
+    @Column(name = "fecha_revision")
+    private java.time.LocalDateTime fechaRevision;
+
+    @Column(name = "observaciones_revision", length = 2000)
+    private String observacionesRevision;
+
     public Palabra() {}
+
+    public boolean estaPublicada() {
+        return estadoEditorial == null || estadoEditorial == EstadoEditorial.PUBLICADA;
+    }
+
+    public EstadoEditorial getEstadoEditorial() { return estadoEditorial; }
+    public void setEstadoEditorial(EstadoEditorial estadoEditorial) { this.estadoEditorial = estadoEditorial; }
+    public String getCreadoPor() { return creadoPor; }
+    public void setCreadoPor(String creadoPor) { this.creadoPor = creadoPor; }
+    public java.time.LocalDateTime getFechaCreacion() { return fechaCreacion; }
+    public void setFechaCreacion(java.time.LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    public String getModificadoPor() { return modificadoPor; }
+    public void setModificadoPor(String modificadoPor) { this.modificadoPor = modificadoPor; }
+    public java.time.LocalDateTime getFechaModificacion() { return fechaModificacion; }
+    public void setFechaModificacion(java.time.LocalDateTime fechaModificacion) { this.fechaModificacion = fechaModificacion; }
+    public String getRevisadoPor() { return revisadoPor; }
+    public void setRevisadoPor(String revisadoPor) { this.revisadoPor = revisadoPor; }
+    public java.time.LocalDateTime getFechaRevision() { return fechaRevision; }
+    public void setFechaRevision(java.time.LocalDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
+    public String getObservacionesRevision() { return observacionesRevision; }
+    public void setObservacionesRevision(String observacionesRevision) { this.observacionesRevision = observacionesRevision; }
+
+    public String getInformacionCultural() { return informacionCultural; }
+    public void setInformacionCultural(String informacionCultural) { this.informacionCultural = informacionCultural; }
+    public String getFuenteNombre() { return fuenteNombre; }
+    public void setFuenteNombre(String fuenteNombre) { this.fuenteNombre = fuenteNombre; }
+    public String getFuenteUrl() { return fuenteUrl; }
+    public void setFuenteUrl(String fuenteUrl) { this.fuenteUrl = fuenteUrl; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

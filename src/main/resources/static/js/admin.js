@@ -8,15 +8,15 @@ let conversionSuggestionId = null;
 document.addEventListener('DOMContentLoaded', async () => {
   adminUser = await App.setupNav();
   if (!adminUser) { location.href = '/login.html?next=/admin.html'; return; }
-  if (!['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol)) { location.href = '/perfil.html'; return; }
+  if (!['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol)) { location.href = '/panel.html'; return; }
 
   const isSuperUser = adminUser.rol === 'SUPER_USUARIO';
   const canModerate = ['ADMINISTRADOR', 'SUPER_USUARIO'].includes(adminUser.rol);
-  const canAccessReports = canModerate;
+  // Las fichas PDF son exclusivas del rol USUARIO (se descargan desde Categorias
+  // en diccionario.html); por eso administracion no tiene panel de reportes.
   const canManageLanguages = canModerate;
   document.querySelectorAll('[data-language-admin]').forEach(el => el.classList.toggle('hidden', !canManageLanguages));
   document.querySelectorAll('[data-moderator-only]').forEach(el => el.classList.toggle('hidden', !canModerate));
-  document.querySelectorAll('[data-reportes-only]').forEach(el => el.classList.toggle('hidden', !canAccessReports));
   if (isSuperUser || adminUser.rol === 'EDITOR') {
     document.querySelector('.page-header .eyebrow').textContent = isSuperUser ? 'Superusuario' : 'Editor';
   }
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   suggestionStatusFilter.onchange = renderSuggestions;
   const initialPanel = location.hash === '#sugerencias' && canModerate
     ? 'suggestions'
-    : (location.hash === '#reportes' && canAccessReports || isSuperUser ? 'reports' : 'words');
+    : (location.hash === '#idiomas' && canManageLanguages ? 'languages' : 'words');
 
   wordForm.onsubmit = saveWord;
   newWord.onclick = () => openWordModal();
@@ -36,9 +36,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   openPanel(initialPanel);
   const tasks = [loadLanguages(), loadWords()];
-  if (canAccessReports) tasks.push(initReportes());
   if (canModerate) tasks.push(loadSuggestions());
   await Promise.all(tasks);
+  // Acceso directo «Crear palabra» del panel: abre el formulario vacío.
+  if (location.hash === '#nueva') openWordModal();
 });
 
 function openPanel(id) {
@@ -65,7 +66,7 @@ async function loadWords(q = '') {
     <td>${App.escapeHtml(App.firstTranslation(p))}</td>
     <td>${App.escapeHtml(p.lengua.nombre)}</td>
     <td><span class="tag">${App.escapeHtml(p.categoria)}</span></td>
-    <td><div class="actions"><button class="btn btn-outline btn-sm" onclick="editWord(${p.id})">Editar</button><button class="btn btn-danger btn-sm" onclick="deleteWord(${p.id})">Eliminar</button></div></td>
+    <td><div class="actions"><button class="btn btn-outline btn-sm" onclick="editWord(${p.id})">Editar</button>${adminUser.rol === 'EDITOR' ? '' : `<button class="btn btn-danger btn-sm" onclick="deleteWord(${p.id})">Eliminar</button>`}</div></td>
   </tr>`).join('') : '<tr><td colspan="5" class="muted">No hay resultados.</td></tr>';
 }
 
