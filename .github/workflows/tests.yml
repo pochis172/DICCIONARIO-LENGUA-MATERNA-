@@ -34,3 +34,6 @@ jobs:
 
       - name: Ejecutar pruebas Maven
         run: mvn -B test
+
+      - name: Ejecutar pruebas del microservicio PDF
+        run: mvn -B -f microservicio-reportes/pom.xml test

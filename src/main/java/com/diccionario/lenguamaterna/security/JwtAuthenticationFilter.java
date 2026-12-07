@@ -2,6 +2,9 @@ package com.diccionario.lenguamaterna.security;
 
 import io.jsonwebtoken.JwtException;
 
+import com.diccionario.lenguamaterna.entity.Usuario;
+import com.diccionario.lenguamaterna.repository.UsuarioRepository;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,11 +28,14 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
     public JwtAuthenticationFilter(
-            JwtService jwtService
+            JwtService jwtService,
+            UsuarioRepository usuarioRepository
     ) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     // FILTRO JWT
@@ -74,15 +80,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 4. VALIDAR TOKEN
             jwtService.validarToken(token);
 
-            // 5. EXTRAER DATOS DEL TOKEN
+            // Un token de una sesion cerrada ya no es valido.
+            if (jwtService.estaRevocado(token)) {
+                responderNoAutorizado(response);
+                return;
+            }
+
+            // 5. OBTENER LA CUENTA ACTUAL PARA REVOCAR ROLES Y CUENTAS INACTIVAS
             String correo =
                     jwtService.extraerCorreo(token);
 
-            String rol =
-                    jwtService.extraerRol(token);
+            Usuario usuario = usuarioRepository
+                    .findByCorreoIgnoreCase(correo)
+                    .orElse(null);
 
-            // 6. CONVERTIR EL ROL EN AUTORIDAD DE SPRING
-            // EDITOR se convierte en ROLE_EDITOR
+            if (usuario == null || !usuario.isActivo()) {
+                responderNoAutorizado(response);
+                return;
+            }
+
+            String rol = usuario.getRol().getNombre();
+
+            // 6. CONVERTIR EL ROL VIGENTE EN AUTORIDAD DE SPRING
             SimpleGrantedAuthority authority =
                     new SimpleGrantedAuthority(
                             "ROLE_" + rol
@@ -113,21 +132,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // TOKEN VENCIDO, MODIFICADO O INVÁLIDO
             SecurityContextHolder.clearContext();
 
-            response.setStatus(
-                    HttpStatus.UNAUTHORIZED.value()
-            );
-
-            response.setContentType(
-                    "application/json"
-            );
-
-            response.getWriter().write(
-                    """
-                    {
-                      "error": "Token JWT inválido o expirado."
-                    }
-                    """
-            );
+            responderNoAutorizado(response);
         }
+    }
+
+    private void responderNoAutorizado(HttpServletResponse response) throws IOException {
+        SecurityContextHolder.clearContext();
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setContentType("application/json");
+        response.getWriter().write(
+                """
+                {
+                  "error": "Token JWT inválido, expirado o asociado a una cuenta inactiva."
+                }
+                """
+        );
     }
 }

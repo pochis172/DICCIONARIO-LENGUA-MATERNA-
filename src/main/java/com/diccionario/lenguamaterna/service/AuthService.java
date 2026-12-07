@@ -125,6 +125,13 @@ public class AuthService {
                         )
                 );
 
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Correo o contraseña incorrectos."
+            );
+        }
+
         // Verifica la contraseña cifrada
         if (!passwordEncoder.matches(
                 request.contrasena(),
@@ -160,6 +167,13 @@ public class AuthService {
                                 "El usuario autenticado ya no existe."
                         )
                 );
+
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "El usuario autenticado ya no existe o está inactivo."
+            );
+        }
 
         return toResponse(usuario);
     }

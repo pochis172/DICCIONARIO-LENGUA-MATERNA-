@@ -2,6 +2,8 @@ package com.diccionario.lenguamaterna.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
@@ -25,9 +27,12 @@ public final class UserDtos {
 
     public record SugerenciaRequest(
         @NotBlank @Size(max = 100) String palabraSugerida,
-        @Size(max = 150) String posibleTraduccion,
-        Long lenguaId,
-        @Size(max = 255) String descripcion
+        @NotBlank @Size(max = 150) String posibleTraduccion,
+        @NotNull Long lenguaId,
+        @Size(max = 255) String descripcion,
+        @NotBlank @Size(max = 500) String significado,
+        @Size(max = 255) String ejemplo,
+        @Size(max = 80) String categoria
     ) {}
 
     public record SugerenciaResponse(
@@ -39,9 +44,26 @@ public final class UserDtos {
         Long lenguaId,
         String lengua,
         String descripcion,
+        String significado,
+        String ejemplo,
+        String categoria,
         String estado,
-        LocalDateTime fechaCreacion
+        LocalDateTime fechaCreacion,
+        String motivoRechazo,
+        String revisadoPor,
+        LocalDateTime fechaRevision
     ) {}
 
-    public record EstadoSugerenciaRequest(@NotBlank String estado) {}
+    public record EstadoSugerenciaRequest(
+        @NotBlank String estado,
+        @Size(max = 100) String palabraSugerida,
+        @Size(max = 150) String posibleTraduccion,
+        Long lenguaId,
+        @Size(max = 500) String significado,
+        @Size(max = 255) String ejemplo,
+        @Size(max = 80) String categoria,
+        @Size(max = 255) String motivoRechazo,
+        @Size(max = 100) String puebloComunidad,
+        @Positive Long regionId
+    ) {}
 }

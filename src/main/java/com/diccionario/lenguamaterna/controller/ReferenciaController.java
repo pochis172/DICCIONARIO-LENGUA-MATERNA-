@@ -19,7 +19,7 @@ public class ReferenciaController {
     }
 
     // REFERENCIA EXTERNA DE UNA PALABRA (Wikipedia)
-    // Ruta publica
+    // Requiere sesion (igual que el resto de /api/diccionario)
     @GetMapping("/palabras/{id}/referencia")
     public ReferenciaResponse referencia(@PathVariable Long id) {
         return referenciaService.obtener(id);

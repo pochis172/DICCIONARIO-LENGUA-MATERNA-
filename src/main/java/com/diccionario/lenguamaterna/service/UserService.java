@@ -66,6 +66,13 @@ public class UserService {
                         )
                 );
 
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "La cuenta del usuario autenticado está inactiva."
+            );
+        }
+
         return usuario.getId();
     }
 
@@ -193,6 +200,8 @@ public class UserService {
         return favoritoRepository
                 .findByUsuarioIdOrderByIdDesc(usuarioId)
                 .stream()
+                // Solo contenido publicado: un favorito que volvio a revision no se muestra.
+                .filter(f -> f.getPalabra().estaPublicada())
                 .map(f ->
                         new FavoritoResponse(
                                 f.getId(),
@@ -229,6 +238,8 @@ public class UserService {
                 ));
 
         Palabra palabra = palabraRepository.findById(palabraId)
+                // No se puede guardar como favorito contenido no publicado.
+                .filter(Palabra::estaPublicada)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Palabra no encontrada."
@@ -278,6 +289,7 @@ public class UserService {
         return historialRepository
                 .findTop50ByUsuarioIdOrderByFechaDesc(usuarioId)
                 .stream()
+                .filter(h -> h.getPalabra().estaPublicada())
                 .map(h -> {
 
                     String traduccion =

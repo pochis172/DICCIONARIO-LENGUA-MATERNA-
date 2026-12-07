@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 88" role="img" aria-label="Logotipo: libro abierto con tejido y hojas">
+  <!-- Dibujo original del proyecto: libro abierto con motivo tejido y hojas. -->
+  <defs>
+    <pattern id="tejido" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#f2b632"/>
+      <path d="M0 6 6 0 12 6 6 12Z" fill="#c2412d"/>
+      <path d="M6 3.2 8.8 6 6 8.8 3.2 6Z" fill="#1f5c38"/>
+      <path d="M0 0h12v1.2H0zM0 10.8h12V12H0z" fill="#3b2412"/>
+    </pattern>
+  </defs>
+  <path d="M60 22c-5-9-1-19 12-22 2 11-3 18-12 22Z" fill="#7cc04b"/>
+  <path d="M60 22c-9-4-18-3-25-11 10-5 21-1 25 11Z" fill="#3f9b3a"/>
+  <path d="M60 24c1-5 3-9 7-13" stroke="#2c6e2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M4 36q30-10 58 4q28-14 58-4v46q-30-10-58 4q-28-14-58-4Z" fill="#7a4220"/>
+  <path d="M9 31q27-10 51 4v46q-24-13-51-4Z" fill="#fffaf0"/>
+  <path d="M115 31q-27-10-51 4v46q24-13 51-4Z" fill="#fffaf0"/>
+  <path d="M15 37q22-7 40 3v33q-19-9-40-3Z" fill="url(#tejido)"/>
+  <path d="M109 37q-22-7-40 3v33q19-9 40-3Z" fill="url(#tejido)"/>
+  <path d="M62 35v48" stroke="#5c3018" stroke-width="2.5"/>
+</svg>

@@ -2,7 +2,9 @@ package com.diccionario.lenguamaterna.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDateTime;
 
 public final class UsuarioCrudDtos {
 
@@ -91,8 +93,21 @@ public final class UsuarioCrudDtos {
 
             String correo,
 
-            String rol
+            String rol,
 
+            boolean activo,
+
+            LocalDateTime fechaRegistro,
+
+            boolean eliminado,
+
+            LocalDateTime fechaEliminacion
+
+    ) {
+    }
+
+    public record EstadoCuentaRequest(
+            @NotNull Boolean activo
     ) {
     }
 }

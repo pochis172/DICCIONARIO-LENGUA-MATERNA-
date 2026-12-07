@@ -13,6 +13,9 @@ import javax.crypto.SecretKey;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class JwtService {
@@ -28,6 +31,11 @@ public class JwtService {
     @Value("${security.jwt.expiration-ms}")
     private long expirationMs;
 
+    // TOKENS REVOCADOS AL CERRAR SESION
+    // Se guardan en memoria hasta su fecha de expiracion; despues ya no
+    // son validos por si mismos y se descartan.
+    private final Map<String, Date> revocados = new ConcurrentHashMap<>();
+
     // GENERAR TOKEN JWT
     // Recibe el usuario autenticado
     public String generarToken(Usuario usuario) {
@@ -40,6 +48,11 @@ public class JwtService {
                 );
 
         return Jwts.builder()
+
+                // Identificador unico de la sesion: dos inicios de sesion
+                // nunca producen el mismo token, asi cerrar una sesion
+                // no invalida las demas.
+                .id(UUID.randomUUID().toString())
 
                 // Correo del usuario propietario del token
                 .subject(usuario.getCorreo())
@@ -103,6 +116,18 @@ public class JwtService {
                         "rol",
                         String.class
                 );
+    }
+
+    // REVOCAR TOKEN (cierre de sesion)
+    public void revocar(String token) {
+        Date expiracion = obtenerClaims(token).getExpiration();
+        Date ahora = new Date();
+        revocados.entrySet().removeIf(e -> e.getValue().before(ahora));
+        revocados.put(token, expiracion);
+    }
+
+    public boolean estaRevocado(String token) {
+        return revocados.containsKey(token);
     }
 
     // VALIDAR TOKEN

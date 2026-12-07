@@ -28,11 +28,29 @@ public class Sugerencia {
     @Column(length = 255)
     private String descripcion;
 
+    @Column(length = 500)
+    private String significado;
+
+    @Column(length = 255)
+    private String ejemplo;
+
+    @Column(length = 80)
+    private String categoria;
+
     @Column(nullable = false, length = 20)
     private String estado = "PENDIENTE";
 
     @Column(nullable = false)
     private LocalDateTime fechaCreacion = LocalDateTime.now();
+
+    @Column(length = 255)
+    private String motivoRechazo;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_revisor")
+    private Usuario revisor;
+
+    private LocalDateTime fechaRevision;
 
     public Sugerencia() {}
 
@@ -48,8 +66,20 @@ public class Sugerencia {
     public void setLengua(Lengua lengua) { this.lengua = lengua; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public String getSignificado() { return significado; }
+    public void setSignificado(String significado) { this.significado = significado; }
+    public String getEjemplo() { return ejemplo; }
+    public void setEjemplo(String ejemplo) { this.ejemplo = ejemplo; }
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
+    public Usuario getRevisor() { return revisor; }
+    public void setRevisor(Usuario revisor) { this.revisor = revisor; }
+    public LocalDateTime getFechaRevision() { return fechaRevision; }
+    public void setFechaRevision(LocalDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
 }
