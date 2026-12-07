@@ -462,6 +462,7 @@ function detailCard(word, categoryContext = false) {
         <div class="verified-image-placeholder"><span aria-hidden="true">◇</span><strong>Imagen no disponible</strong><small>No hay una imagen cultural verificada para este registro.</small></div>
         <div class="language-fact"><span class="detail-label">Lengua</span><strong>${App.escapeHtml(language)}</strong><span>${App.escapeHtml(word.lengua?.familiaLinguistica || 'Familia lingüística no registrada')}</span></div>
         <div class="language-fact"><span class="detail-label">Categoría</span><strong>${App.escapeHtml(word.categoria || 'Sin categoría')}</strong>${categoryAction}</div>
+        <section class="language-fact referencia-externa" data-referencia-id="${App.escapeHtml(word.id)}" aria-live="polite"><span class="detail-label">Referencia externa</span><p class="muted">Consultando Wikipedia…</p></section>
       </aside>
     </div>
   </article>`;
@@ -1462,7 +1463,27 @@ async function renderTerritoryWords() {
 // cultural y fuente. Solo muestra datos documentados.
 // =====================================================================
 
+async function loadReferencia(root) {
+  const box = root?.querySelector('[data-referencia-id]');
+  if (!box) return;
+  const title = '<span class="detail-label">Referencia externa</span>';
+  try {
+    const ref = await App.request(`/api/diccionario/palabras/${encodeURIComponent(box.dataset.referenciaId)}/referencia`);
+    if (!ref.disponible) {
+      box.innerHTML = `${title}<p class="muted">${App.escapeHtml(ref.mensaje || 'Sin referencia disponible.')}</p>`;
+      return;
+    }
+    const link = ref.url
+      ? `<a href="${App.escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">Leer más en ${App.escapeHtml(ref.fuente)}</a>`
+      : '';
+    box.innerHTML = `${title}<p>${App.escapeHtml(ref.resumen)}</p>${link}<small class="muted">Fuente: ${App.escapeHtml(ref.fuente)}</small>`;
+  } catch (error) {
+    box.innerHTML = `${title}<p class="muted">No se pudo cargar la referencia.</p>`;
+  }
+}
+
 async function enrichFicha(root) {
+  loadReferencia(root);
   const container = root?.querySelector('[data-ficha-id]');
   if (!container) return;
   container.innerHTML = '<p class="muted">Cargando contexto territorial…</p>';
