@@ -1,5 +1,7 @@
 package com.diccionario.lenguamaterna.controller;
 
+import com.diccionario.lenguamaterna.entity.AuditoriaCatalogo.TipoAccion;
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import com.diccionario.lenguamaterna.dto.EditorialDtos.EstadoEditorialResponse;
 import com.diccionario.lenguamaterna.dto.EditorialDtos.HistorialEditorialResponse;
 import com.diccionario.lenguamaterna.dto.EditorialDtos.RevisionRequest;
@@ -68,6 +70,10 @@ public class EditorialController {
             @Valid @RequestBody RevisionRequest request,
             Authentication authentication
     ) {
+        boolean aprobar = "APROBAR".equalsIgnoreCase(request.decision());
+        AuditoriaContexto.describir(aprobar ? TipoAccion.APROBACION : TipoAccion.RECHAZO,
+                aprobar ? "Aprobación y publicación de una palabra en revisión"
+                        : "Rechazo con observaciones de una palabra en revisión");
         return editorialService.revisar(id, request, authentication.getName(), RolActual.de(authentication));
     }
 
@@ -138,6 +144,10 @@ public class EditorialController {
             @Valid @RequestBody PropuestaRevisionRequest request,
             Authentication authentication
     ) {
+        boolean aprobarPropuesta = "APROBAR".equalsIgnoreCase(request.decision());
+        AuditoriaContexto.describir(aprobarPropuesta ? TipoAccion.APROBACION : TipoAccion.RECHAZO,
+                aprobarPropuesta ? "Aprobación de una propuesta territorial"
+                        : "Rechazo con observaciones de una propuesta territorial");
         PropuestaTerritorial propuesta = propuestaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Propuesta no encontrada."));
         if (!"PENDIENTE".equals(propuesta.getEstado())) {

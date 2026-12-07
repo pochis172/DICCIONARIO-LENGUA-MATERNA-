@@ -17,7 +17,8 @@ import java.util.*;
  * Funciones de administracion y supervision:
  *
  * - Cuentas (ADMINISTRADOR limitado / SUPER_USUARIO completo).
- * - Auditoria de solo lectura (ADMINISTRADOR, SUPER_USUARIO).
+ * - Las acciones de cuentas siguen guardando su historial detallado; la
+ *   consulta de auditoria esta en AuditoriaService.
  * - Resumen del panel segun el rol.
  * - Configuracion del sistema y respaldo del catalogo (solo SUPER_USUARIO).
  *
@@ -33,7 +34,7 @@ public class AdministracionService {
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
     private final AuditoriaUsuarioRepository auditoriaUsuarioRepository;
-    private final AuditoriaSugerenciaRepository auditoriaSugerenciaRepository;
+    private final AuditoriaService auditoriaService;
     private final EditorialService editorialService;
     private final PalabraRepository palabraRepository;
     private final LenguaRepository lenguaRepository;
@@ -57,7 +58,7 @@ public class AdministracionService {
             UsuarioRepository usuarioRepository,
             RolRepository rolRepository,
             AuditoriaUsuarioRepository auditoriaUsuarioRepository,
-            AuditoriaSugerenciaRepository auditoriaSugerenciaRepository,
+            AuditoriaService auditoriaService,
             EditorialService editorialService,
             PalabraRepository palabraRepository,
             LenguaRepository lenguaRepository,
@@ -80,7 +81,7 @@ public class AdministracionService {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.auditoriaUsuarioRepository = auditoriaUsuarioRepository;
-        this.auditoriaSugerenciaRepository = auditoriaSugerenciaRepository;
+        this.auditoriaService = auditoriaService;
         this.editorialService = editorialService;
         this.palabraRepository = palabraRepository;
         this.lenguaRepository = lenguaRepository;
@@ -109,6 +110,7 @@ public class AdministracionService {
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarCuentas(String rolActor) {
         return usuarioRepository.findAllByOrderByNombreAsc().stream()
+                .filter(u -> !u.isEliminado())
                 .filter(u -> RolActual.SUPER_USUARIO.equals(rolActor)
                         || ROLES_GESTIONABLES_ADMIN.contains(u.getRol().getNombre()))
                 .map(this::convertir)
@@ -120,12 +122,15 @@ public class AdministracionService {
         Usuario actor = actor(correoActor);
         Usuario usuario = cuentaGestionable(id, actor, rolActor);
         if (usuario.isActivo() == activo) {
+            AuditoriaContexto.omitir();
             return convertir(usuario);
         }
         boolean anterior = usuario.isActivo();
         usuario.setActivo(activo);
         usuarioRepository.save(usuario);
         auditar(actor, usuario, activo ? "ACTIVACION" : "DESACTIVACION", null, null, anterior, activo);
+        AuditoriaContexto.describir(AuditoriaCatalogo.TipoAccion.CAMBIO_ESTADO_CUENTA,
+                (activo ? "Activación" : "Desactivación") + " de la cuenta " + usuario.getCorreo());
         return convertir(usuario);
     }
 
@@ -143,11 +148,14 @@ public class AdministracionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol indicado no existe."));
         String anterior = usuario.getRol().getNombre();
         if (anterior.equals(rol.getNombre())) {
+            AuditoriaContexto.omitir();
             return convertir(usuario);
         }
         usuario.setRol(rol);
         usuarioRepository.save(usuario);
         auditar(actor, usuario, "CAMBIO_ROL", anterior, rol.getNombre(), null, null);
+        AuditoriaContexto.describir(AuditoriaCatalogo.TipoAccion.CAMBIO_ROL,
+                "Cambio de rol de la cuenta " + usuario.getCorreo() + ": " + anterior + " → " + rol.getNombre());
         return convertir(usuario);
     }
 
@@ -158,6 +166,9 @@ public class AdministracionService {
     private Usuario cuentaGestionable(Long id, Usuario actor, String rolActor) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
+        if (usuario.isEliminado()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cuenta fue eliminada y no se puede modificar.");
+        }
         if (usuario.getId().equals(actor.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar tu propia cuenta desde este módulo.");
         }
@@ -193,49 +204,7 @@ public class AdministracionService {
 
     private UsuarioResponse convertir(Usuario u) {
         return new UsuarioResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol().getNombre(),
-                u.isActivo(), u.getFechaRegistro());
-    }
-
-    // =====================================================================
-    // AUDITORIA (solo lectura; no existe operacion de borrado)
-    // =====================================================================
-
-    public record RegistroAuditoria(String origen, String accion, String actor, String objetivo,
-                                    String detalle, LocalDateTime fecha) {
-    }
-
-    @Transactional(readOnly = true)
-    public List<RegistroAuditoria> auditoria() {
-        List<RegistroAuditoria> registros = new ArrayList<>();
-        auditoriaUsuarioRepository.findTop30ByOrderByFechaDescIdDesc().forEach(a -> registros.add(
-                new RegistroAuditoria("USUARIOS", a.getAccion(), a.getActor().getCorreo(), a.getUsuario().getCorreo(),
-                        detalleUsuario(a), a.getFecha())));
-        auditoriaSugerenciaRepository.findTop30ByOrderByFechaDescIdDesc().forEach(a -> registros.add(
-                new RegistroAuditoria("SUGERENCIAS", a.getEstadoNuevo(),
-                        a.getRevisor() == null ? null : a.getRevisor().getCorreo(),
-                        a.getSugerencia() == null ? null : a.getSugerencia().getPalabraSugerida(),
-                        (a.getEstadoAnterior() + " → " + a.getEstadoNuevo())
-                                + (a.getMotivoRechazo() == null ? "" : " · " + a.getMotivoRechazo()),
-                        a.getFecha())));
-        editorialService.actividadReciente().forEach(h -> registros.add(
-                new RegistroAuditoria("EDITORIAL", h.accion(), h.usuarioCorreo(), h.palabraEspanol(),
-                        (h.estadoAnterior() == null ? "—" : h.estadoAnterior()) + " → " + h.estadoNuevo()
-                                + (h.observaciones() == null ? "" : " · " + h.observaciones()),
-                        h.fecha())));
-        registros.sort(Comparator.comparing(RegistroAuditoria::fecha,
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        return registros.size() > 60 ? registros.subList(0, 60) : registros;
-    }
-
-    private String detalleUsuario(AuditoriaUsuario a) {
-        if (a.getRolNuevo() != null) {
-            return a.getRolAnterior() + " → " + a.getRolNuevo();
-        }
-        if (a.getEstadoNuevo() != null) {
-            return (Boolean.TRUE.equals(a.getEstadoAnterior()) ? "activa" : "inactiva")
-                    + " → " + (a.getEstadoNuevo() ? "activa" : "inactiva");
-        }
-        return null;
+                u.isActivo(), u.getFechaRegistro(), u.isEliminado(), u.getFechaEliminacion());
     }
 
     // =====================================================================
@@ -247,7 +216,7 @@ public class AdministracionService {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("rol", rol);
         // Indicadores generales: los mismos cinco valores para los cuatro roles.
-        r.put("usuarios", usuarioRepository.count());
+        r.put("usuarios", usuarioRepository.countByFechaEliminacionIsNull());
         r.put("palabrasPublicadas", palabraRepository.contarPublicadas());
         r.put("lenguas", lenguaRepository.count());
         r.put("pueblosComunidades", puebloRepository.count());
@@ -269,18 +238,18 @@ public class AdministracionService {
                 r.put("misPropuestasPendientes", propuestaRepository.countByEstadoAndPropuestoPorIgnoreCase("PENDIENTE", correo));
             }
             case RolActual.ADMINISTRADOR, RolActual.SUPER_USUARIO -> {
-                r.put("cuentasInactivas", usuarioRepository.countByActivo(false));
+                r.put("cuentasInactivas", usuarioRepository.countByActivoAndFechaEliminacionIsNull(false));
                 r.put("palabrasRegistradas", palabraRepository.count());
                 r.put("audiosAsociados", audioRepository.count());
                 r.put("relacionesTerritoriales", relacionRepository.count());
                 r.put("pendientesRevision", editorialService.contar(EstadoEditorial.EN_REVISION, null));
                 r.put("propuestasPendientes", propuestaRepository.countByEstado("PENDIENTE"));
                 r.put("sugerenciasPendientes", sugerenciaRepository.countByEstado("PENDIENTE"));
-                r.put("registrosAuditoria", auditoriaUsuarioRepository.count() + auditoriaSugerenciaRepository.count());
+                r.put("registrosAuditoria", auditoriaService.contarVisibles(rol));
                 if (RolActual.SUPER_USUARIO.equals(rol)) {
-                    r.put("administradores", usuarioRepository.countByRolNombre(RolActual.ADMINISTRADOR));
-                    r.put("editores", usuarioRepository.countByRolNombre(RolActual.EDITOR));
-                    r.put("superusuarios", usuarioRepository.countByRolNombre(RolActual.SUPER_USUARIO));
+                    r.put("administradores", usuarioRepository.countByRolNombreAndFechaEliminacionIsNull(RolActual.ADMINISTRADOR));
+                    r.put("editores", usuarioRepository.countByRolNombreAndFechaEliminacionIsNull(RolActual.EDITOR));
+                    r.put("superusuarios", usuarioRepository.countByRolNombreAndFechaEliminacionIsNull(RolActual.SUPER_USUARIO));
                 }
             }
             default -> {

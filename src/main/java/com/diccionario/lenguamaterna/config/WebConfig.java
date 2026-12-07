@@ -2,6 +2,7 @@ package com.diccionario.lenguamaterna.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -15,6 +16,18 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Value("${app.storage.image-dir:uploads/images}")
     private String imageStorageDirectory;
+
+    private final AuditoriaInterceptor auditoriaInterceptor;
+
+    public WebConfig(AuditoriaInterceptor auditoriaInterceptor) {
+        this.auditoriaInterceptor = auditoriaInterceptor;
+    }
+
+    // Auditoria automatica de las operaciones de la API.
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(auditoriaInterceptor).addPathPatterns("/api/**");
+    }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {

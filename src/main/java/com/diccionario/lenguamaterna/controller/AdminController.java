@@ -1,5 +1,7 @@
 package com.diccionario.lenguamaterna.controller;
 
+import com.diccionario.lenguamaterna.entity.AuditoriaCatalogo.TipoAccion;
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.ActualizarPalabraRequest;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraRequest;
 import com.diccionario.lenguamaterna.dto.DictionaryDtos.PalabraResponse;
@@ -180,6 +182,13 @@ public class AdminController {
             @RequestBody EstadoSugerenciaRequest request,
             Authentication authentication
     ) {
+
+        String estadoSolicitado = request.estado() == null ? "" : request.estado().trim().toUpperCase();
+        if (estadoSolicitado.startsWith("APROB")) {
+            AuditoriaContexto.describir(TipoAccion.APROBACION, "Aprobación de una sugerencia");
+        } else if (estadoSolicitado.startsWith("RECHAZ")) {
+            AuditoriaContexto.describir(TipoAccion.RECHAZO, "Rechazo de una sugerencia");
+        }
 
         return adminService
                 .cambiarEstadoSugerencia(

@@ -128,8 +128,8 @@ const MENUS = {
     {t: 'Catálogos', i: 'capas', abierto: true, sub: MODULOS_COMUNES.map(({t, s}) => ({t, s}))},
     {t: 'Imágenes', i: 'imagen', s: 'catalogos/imagenes'},
     {t: 'Aprobaciones', i: 'aprobar', s: 'aprobaciones', insignia: 'solicitudes', destacado: true},
-    {t: 'Usuarios y permisos', i: 'personas', h: '/usuarios.html'},
-    {t: 'Auditoría del sistema', i: 'reloj', s: 'auditoria'},
+    {t: 'Usuarios y permisos', i: 'personas', s: 'usuarios'},
+    {t: 'Auditoría del sistema', i: 'reloj', s: 'auditoria-sistema'},
     {t: 'Reportes', i: 'barras', s: 'reportes'},
     {t: 'Configuración', i: 'engranaje', s: 'sistema'},
     {t: 'Seguridad', i: 'escudo', s: 'seguridad'},
@@ -158,12 +158,13 @@ const SECCIONES = {
   borradores: {roles: ['EDITOR', 'SUPER_USUARIO'], render: (c, sub) => renderBorradores(c, ESTADOS_EDITORIALES.includes(String(sub || '').toUpperCase()) ? String(sub).toUpperCase() : '')},
   revision: {roles: ['EDITOR', 'SUPER_USUARIO'], render: c => renderBorradores(c, 'ENVIABLES')},
   aprobaciones: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderAprobaciones},
-  usuarios: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, true)},
+  usuarios: {roles: ['SUPER_USUARIO'], render: renderUsuariosPermisos},
   cuentas: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, true)},
   permisos: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderPermisos},
   operativa: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderOperativa},
   catalogos: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderCatalogos},
-  auditoria: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderAuditoria},
+  auditoria: {roles: ['ADMINISTRADOR'], render: renderAuditoria},
+  'auditoria-sistema': {roles: ['SUPER_USUARIO'], render: renderAuditoriaSistema},
   seguridad: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderSeguridad},
   sistema: {roles: ['SUPER_USUARIO'], render: renderSistema},
   respaldos: {roles: ['SUPER_USUARIO'], render: renderRespaldos},
@@ -292,6 +293,7 @@ function cerrarMenuMovil() {
   document.getElementById('barraMenu').setAttribute('aria-expanded', 'false');
 }
 
+let turnoNavegacion = 0;
 async function abrirSeccion() {
   const ruta = location.hash.replace(/^#/, '') || 'inicio';
   const [nombre, sub] = ruta.split('/');
@@ -310,13 +312,21 @@ async function abrirSeccion() {
   if (dialogoAbierto.open) dialogoAbierto.close();
   document.getElementById('menuUsuario').classList.add('hidden');
   document.getElementById('botonUsuario').setAttribute('aria-expanded', 'false');
+  // Cada navegación dibuja en su propio contenedor: si el usuario cambia de
+  // sección mientras otra aún carga, la carga anterior queda en un nodo
+  // separado y ya no puede sobrescribir la sección elegida.
+  const turno = ++turnoNavegacion;
   const contenido = document.getElementById('contenido');
-  contenido.innerHTML = vacio('Cargando…');
+  const lienzo = document.createElement('div');
+  lienzo.className = 'seccion-panel';
+  lienzo.innerHTML = vacio('Cargando…');
+  contenido.replaceChildren(lienzo);
   try {
-    await SECCIONES[seccion].render(contenido, sub);
+    await SECCIONES[seccion].render(lienzo, sub);
   } catch (error) {
-    contenido.innerHTML = vacio(`No se pudo cargar esta sección: ${error.message}`);
+    if (turno === turnoNavegacion) lienzo.innerHTML = vacio(`No se pudo cargar esta sección: ${error.message}`);
   }
+  if (turno !== turnoNavegacion) return;
   contenido.focus({preventScroll: true});
   window.scrollTo({top: 0});
 }
@@ -574,9 +584,9 @@ async function inicioEditor(contenedor, resumen) {
 
 // ---------- Kevin (ADMINISTRADOR) ----------
 async function inicioAdministrador(contenedor, resumen) {
-  const [auditoria, actividad] = await Promise.all([
-    App.request('/api/admin/auditoria'),
-    App.request('/api/admin/actividad-reciente')
+  const [resumenAuditoria, ultimos] = await Promise.all([
+    App.request('/api/admin/auditoria/resumen'),
+    App.request('/api/admin/auditoria?tamano=5')
   ]);
   contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.ADMINISTRADOR, variante: 'heroe-kevin'}) +
     estadisticas(INDICADORES_GENERALES, resumen) + `
@@ -594,13 +604,13 @@ async function inicioAdministrador(contenedor, resumen) {
       </section>
       <section class="bloque">
         <h2>${icono('barras')}Actividad del sistema <small>(últimos 7 días)</small></h2>
-        ${graficoActividad([...auditoria, ...actividad])}
+        ${graficoActividad(resumenAuditoria.actividadUltimos7Dias || [])}
       </section>
     </div>
     <div class="rejilla-dos rejilla-ancha">
       <section class="bloque">
         <h2 class="titulo-con-enlace">${icono('documento')}Últimos registros de auditoría<a href="#auditoria">Ver todos ${icono('chevron')}</a></h2>
-        ${tablaAuditoria(auditoria.slice(0, 5))}
+        ${tablaAuditoria(ultimos.registros)}
       </section>
       <section class="bloque">
         <h2>${icono('escudo')}Estado de seguridad</h2>
@@ -609,35 +619,35 @@ async function inicioAdministrador(contenedor, resumen) {
     </div>`;
 }
 
-function graficoActividad(registros) {
-  const dias = Array.from({length: 7}, (_, i) => {
-    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + i);
-    return d;
-  });
-  const conteos = dias.map(d => registros.filter(r => {
-    const f = new Date(r.fecha); f.setHours(0, 0, 0, 0);
-    return f.getTime() === d.getTime();
-  }).length);
-  const maximo = Math.max(...conteos);
+// conteos: [{fecha: 'AAAA-MM-DD', total}] calculados en el backend.
+function graficoActividad(conteos) {
+  const maximo = Math.max(0, ...conteos.map(c => c.total));
   if (!maximo) return vacio('Sin actividad registrada en los últimos 7 días.');
   const escala = Math.max(4, Math.ceil(maximo / 4) * 4);
   const nombres = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-  return `<div class="grafico" role="img" aria-label="Registros de auditoría y flujo editorial por día">
+  const dia = texto => { const [a, m, d] = texto.split('-').map(Number); return new Date(a, m - 1, d); };
+  return `<div class="grafico" role="img" aria-label="Acciones registradas automáticamente por día">
     <div class="grafico-eje">${[4, 3, 2, 1, 0].map(n => `<span>${escala * n / 4}</span>`).join('')}</div>
-    <div class="grafico-barras">${conteos.map((n, i) => `
-      <div class="grafico-columna"><span class="grafico-barra ${n === maximo ? 'maxima' : ''}" style="height:${n / escala * 100}%" title="${n} registros"></span>
-      <small>${nombres[dias[i].getDay()]}</small></div>`).join('')}</div>
-  </div><p class="nota-grafico">Registros de auditoría y del flujo editorial por día.</p>`;
+    <div class="grafico-barras">${conteos.map(c => `
+      <div class="grafico-columna"><span class="grafico-barra ${c.total === maximo ? 'maxima' : ''}" style="height:${c.total / escala * 100}%" title="${h(c.total)} registros"></span>
+      <small>${nombres[dia(c.fecha).getDay()]}</small></div>`).join('')}</div>
+  </div><p class="nota-grafico">Acciones registradas automáticamente por el sistema, por día.</p>`;
+}
+
+function chipResultado(r) {
+  if (r.origen === 'MANUAL') return `<span class="resultado resultado-manual">${icono('lapiz')}Registro manual</span>`;
+  if (r.resultado === 'FALLIDO') return `<span class="resultado resultado-fallido">${icono('equis')}Fallido</span>`;
+  return `<span class="resultado">${icono('exito')}Exitoso</span>`;
 }
 
 function tablaAuditoria(registros) {
-  if (!registros.length) return vacio('Sin registros de auditoría.');
+  if (!registros.length) return vacio('Todavía no existen actividades registradas.');
   return `<div class="tabla-envoltura"><table class="tabla-auditoria">
     <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Módulo</th><th>Resultado</th></tr></thead>
     <tbody>${registros.map(r => `<tr>
-      <td>${icono('reloj')}${fecha(r.fecha)}</td><td>${icono('perfil')}${h(r.actor)}</td>
-      <td>${h(String(r.accion).replaceAll('_', ' ').toLowerCase())}</td><td>${h(r.origen)}</td>
-      <td><span class="resultado">${icono('exito')}Registrado</span></td></tr>`).join('')}</tbody>
+      <td>${icono('reloj')}${fecha(r.fecha)}</td><td>${icono('perfil')}${h(r.usuarioNombre || r.usuarioCorreo || 'Sin sesión')}</td>
+      <td>${h(r.tipoAccionEtiqueta)}</td><td>${h(r.moduloEtiqueta)}</td>
+      <td>${chipResultado(r)}</td></tr>`).join('')}</tbody>
   </table></div>`;
 }
 
@@ -677,7 +687,7 @@ async function inicioSuperUsuario(contenedor, resumen) {
           ['capas', 'Categorías', '', '#categorias'],
           ['globo', 'Lenguas', '', '#lenguas'],
           ['personas', 'Pueblos y territorios', '', '#pueblos'],
-          ['usuarioClave', 'Usuarios y permisos', '', '/usuarios.html'],
+          ['usuarioClave', 'Usuarios y permisos', '', '#usuarios'],
           ['escudo', 'Aprobar cambios', '', '#aprobaciones', 'verde', resumen.solicitudes || ''],
           ['imagen', 'Imágenes', '', '#catalogos/imagenes'],
           ['barras', 'Reportes', '', '#reportes']
@@ -692,7 +702,7 @@ async function inicioSuperUsuario(contenedor, resumen) {
     </div>
     <div class="rejilla-dos">
       <section class="bloque">
-        <h2 class="titulo-con-enlace">${icono('reloj')}Actividad reciente<a href="#auditoria">Ver historial ${icono('chevron')}</a></h2>
+        <h2 class="titulo-con-enlace">${icono('reloj')}Actividad reciente<a href="#auditoria-sistema">Ver historial ${icono('chevron')}</a></h2>
         ${actividad.length ? `<ul class="lista-actividad">${actividad.slice(0, 5).map(a => `
           <li><span class="actividad-icono estado-${h(a.estadoNuevo || 'BORRADOR')}">${icono(a.estadoNuevo === 'PUBLICADA' ? 'exito' : 'lapiz')}</span>
             <span><strong>${h(String(a.accion).replaceAll('_', ' ').toLowerCase())}:</strong> ${h(a.palabraEspanol || 'Palabra #' + a.palabraId)} · ${h(a.usuarioCorreo)}</span>
@@ -703,7 +713,7 @@ async function inicioSuperUsuario(contenedor, resumen) {
         <h2>${icono('escudo')}Auditoría del sistema</h2>
         <p>Registra y consulta todas las acciones realizadas en el sistema (usuarios, contenido, aprobaciones y publicaciones).
           Hay <strong>${h(resumen.registrosAuditoria ?? 0)}</strong> registros.</p>
-        <a class="boton boton-borde" href="#auditoria">${icono('documento')}Ver auditoría</a>
+        <a class="boton boton-borde" href="#auditoria-sistema">${icono('documento')}Ver auditoría</a>
       </section>
     </div>`;
 
@@ -1557,7 +1567,7 @@ async function renderCuentas(contenedor, gestion) {
       esSuper
         ? 'Como superusuario gestionas todas las cuentas. La creación de cuentas y la asignación de roles administrativos se hace en «Usuarios y permisos».'
         : 'Como administrador gestionas solo cuentas USUARIO y EDITOR. No puedes modificar tu propia cuenta ni asignar roles administrativos.',
-      esSuper ? '<a class="boton boton-principal" href="/usuarios.html">Usuarios y permisos</a>' : '') + `
+      esSuper ? '<a class="boton boton-principal" href="#usuarios">Usuarios y permisos</a>' : '') + `
     <section class="estadisticas">
       ${Object.entries(porRol).map(([rol, total]) => `<div class="estadistica"><span>${h(ROL_NOMBRE[rol] || rol)}</span><strong>${total}</strong></div>`).join('')}
       <div class="estadistica"><span>Inactivas</span><strong>${cuentas.filter(c => !c.activo).length}</strong></div>
@@ -1622,31 +1632,427 @@ async function renderCuentas(contenedor, gestion) {
 }
 
 // =====================================================================
+// USUARIOS Y PERMISOS (SUPER_USUARIO) — vista propia del panel de Alexis
+// Usa /api/usuarios (solo SUPER_USUARIO en el backend). Cada operación queda
+// registrada automáticamente en la auditoría del sistema.
+// =====================================================================
+
+const ROLES_ADMINISTRATIVOS = ['ADMINISTRADOR', 'SUPER_USUARIO'];
+const ROL_RESUMEN = {
+  USUARIO: 'Consulta el diccionario, guarda favoritos e historial y descarga fichas PDF.',
+  EDITOR: 'Crea y edita contenido, lo envía a revisión y propone datos territoriales.',
+  ADMINISTRADOR: 'Aprueba contenido, gestiona catálogos y administra cuentas USUARIO y EDITOR.',
+  SUPER_USUARIO: 'Control total: usuarios y roles, configuración crítica, respaldos y auditoría completa.'
+};
+const estadoCuenta = u => u.eliminado ? 'ELIMINADA' : u.activo ? 'ACTIVA' : 'INACTIVA';
+const etiquetaEstado = {ACTIVA: 'Activa', INACTIVA: 'Inactiva', ELIMINADA: 'Eliminada'};
+const chipEstadoCuenta = u => `<span class="estado estado-${estadoCuenta(u)}">${etiquetaEstado[estadoCuenta(u)]}</span>`;
+const opcionesRol = actual => ROLES_ORDEN.map(r => `<option value="${r}" ${r === actual ? 'selected' : ''}>${h(ROL_NOMBRE[r])} (${r})</option>`).join('');
+const correoValido = c => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+
+async function renderUsuariosPermisos(contenedor, sub) {
+  const pestana = sub === 'permisos' ? 'permisos' : 'usuarios';
+  contenedor.innerHTML = encabezado('Usuarios y permisos',
+      'Administra las cuentas del sistema, sus roles y su estado, y consulta los permisos asociados a cada rol.',
+      pestana === 'usuarios' ? `<button class="boton boton-principal" type="button" id="nuevoUsuario">${icono('mas')}Nuevo usuario</button>` : '') + `
+    <nav class="pestanas" aria-label="Secciones de usuarios y permisos">
+      <a class="pestana ${pestana === 'usuarios' ? 'activa' : ''}" href="#usuarios">Usuarios</a>
+      <a class="pestana ${pestana === 'permisos' ? 'activa' : ''}" href="#usuarios/permisos">Permisos por rol</a>
+    </nav>
+    <div id="usuariosContenido"></div>`;
+  const destino = document.getElementById('usuariosContenido');
+  if (pestana === 'permisos') {
+    destino.innerHTML = `
+      <div class="tarjetas-roles">${ROLES_ORDEN.map(r => `
+        <section class="bloque tarjeta-rol">
+          <h2>${icono(r === 'SUPER_USUARIO' ? 'corona' : r === 'ADMINISTRADOR' ? 'escudo' : r === 'EDITOR' ? 'lapiz' : 'perfil')}${h(ROL_NOMBRE[r])}</h2>
+          <p>${h(ROL_RESUMEN[r])}</p>
+          ${permisosDeRol(r)}
+        </section>`).join('')}</div>
+      <section class="bloque"><h2>${icono('escudo')}Matriz completa de permisos</h2>
+        <p class="nota-grafico">Matriz aplicada en el backend: los permisos no se heredan entre roles y nadie puede elevar sus propios privilegios.</p>
+        ${tablaPermisos()}</section>`;
+    return;
+  }
+  return tablaUsuariosSuper(destino);
+}
+
+async function tablaUsuariosSuper(destino) {
+  const POR_PAGINA = 10;
+  let pagina = 0;
+  let cuentas = [];
+  let vigentes = [];
+
+  destino.innerHTML = `
+    <div id="resumenUsuarios"></div>
+    <section class="bloque">
+      <form class="filtros-auditoria" id="filtrosUsuarios" autocomplete="off">
+        <div class="campo campo-ancho"><label for="uBuscar">Buscar</label>
+          <input id="uBuscar" name="q" type="search" maxlength="120" placeholder="Nombre o correo"></div>
+        <div class="campo"><label for="uRol">Rol</label>
+          <select id="uRol" name="rol"><option value="">Todos</option>${ROLES_ORDEN.map(r => `<option value="${r}">${h(ROL_NOMBRE[r])}</option>`).join('')}</select></div>
+        <div class="campo"><label for="uEstado">Estado</label>
+          <select id="uEstado" name="estado"><option value="">Activas e inactivas</option>
+            <option value="ACTIVO">Activas</option><option value="INACTIVO">Inactivas</option><option value="ELIMINADO">Eliminadas</option></select></div>
+        <div class="filtros-acciones">
+          <button class="boton boton-principal" type="submit">${icono('buscar')}Buscar</button>
+          <button class="boton boton-borde" type="button" id="limpiarUsuarios">${icono('equis')}Limpiar filtros</button>
+        </div>
+      </form>
+      <p class="auditoria-conteo" id="conteoUsuarios" aria-live="polite"></p>
+      <div id="listaUsuarios">${vacio('Cargando usuarios…')}</div>
+      <nav class="paginacion" id="paginacionUsuarios" aria-label="Paginación de usuarios"></nav>
+    </section>`;
+  const form = document.getElementById('filtrosUsuarios');
+
+  const esPropia = u => u.correo.toLowerCase() === usuario.correo.toLowerCase();
+  const superActivos = () => vigentes.filter(u => u.rol === 'SUPER_USUARIO' && u.activo).length;
+  const ultimoSuper = u => u.rol === 'SUPER_USUARIO' && u.activo && superActivos() <= 1;
+
+  async function cargarResumen() {
+    const [todas, eliminadas] = await Promise.all([
+      App.request('/api/usuarios'),
+      App.request('/api/usuarios?estado=ELIMINADO')
+    ]);
+    vigentes = todas;
+    const resumen = {
+      activas: todas.filter(u => u.activo).length,
+      inactivas: todas.filter(u => !u.activo).length,
+      administrativas: todas.filter(u => ROLES_ADMINISTRATIVOS.includes(u.rol)).length,
+      eliminadas: eliminadas.length,
+      total: todas.length
+    };
+    document.getElementById('resumenUsuarios').innerHTML = estadisticas([
+      ['total', 'Cuentas vigentes', 'personas', 'verde'],
+      ['activas', 'Activas', 'exito', 'menta'],
+      ['inactivas', 'Inactivas', 'candado', 'amarillo'],
+      ['administrativas', 'Administradores y superusuarios', 'escudo', 'azul'],
+      ['eliminadas', 'Eliminadas', 'papelera', 'rosa']
+    ], resumen);
+  }
+
+  async function cargar() {
+    const filtros = new URLSearchParams();
+    new FormData(form).forEach((v, c) => { if (String(v).trim()) filtros.set(c, String(v).trim()); });
+    try {
+      cuentas = await App.request(`/api/usuarios?${filtros}`);
+    } catch (error) {
+      document.getElementById('listaUsuarios').innerHTML = vacio(`No se pudieron consultar los usuarios: ${error.message}`);
+      return;
+    }
+    pagina = 0;
+    pintar([...filtros.keys()].length > 0);
+  }
+
+  function pintar(conFiltros) {
+    const totalPaginas = Math.max(1, Math.ceil(cuentas.length / POR_PAGINA));
+    pagina = Math.min(pagina, totalPaginas - 1);
+    const visibles = cuentas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+    document.getElementById('conteoUsuarios').textContent = cuentas.length
+      ? `${cuentas.length} ${cuentas.length === 1 ? 'cuenta encontrada' : 'cuentas encontradas'}.` : '';
+    document.getElementById('listaUsuarios').innerHTML = cuentas.length ? `
+      <div class="tabla-envoltura"><table class="tabla-auditoria tabla-usuarios">
+        <thead><tr><th>Nombre completo</th><th>Correo electrónico</th><th>Rol</th><th>Estado</th><th>Fecha de registro</th><th>Acciones</th></tr></thead>
+        <tbody>${visibles.map(u => {
+          const propia = esPropia(u);
+          const bloqueoSuper = ultimoSuper(u);
+          const motivo = propia ? 'No puedes aplicar esta acción a tu propia cuenta.'
+            : bloqueoSuper ? 'Es el único SUPER_USUARIO activo.' : '';
+          const acciones = u.eliminado
+            ? `<button class="boton boton-borde boton-peque" type="button" data-accion="detalle">Detalle</button>`
+            : `<button class="boton boton-borde boton-peque" type="button" data-accion="detalle">Detalle</button>
+               <button class="boton boton-borde boton-peque" type="button" data-accion="editar">${icono('lapiz')}Editar</button>
+               <button class="boton boton-borde boton-peque" type="button" data-accion="rol" ${propia || bloqueoSuper ? `disabled title="${h(motivo)}"` : ''}>${icono('escudo')}Rol</button>
+               ${u.activo
+                 ? `<button class="boton boton-borde boton-peque" type="button" data-accion="desactivar" ${propia || bloqueoSuper ? `disabled title="${h(motivo)}"` : ''}>${icono('candado')}Desactivar</button>`
+                 : `<button class="boton boton-aprobar boton-peque" type="button" data-accion="activar">${icono('exito')}Activar</button>`}
+               <button class="boton boton-peligro boton-peque" type="button" data-accion="eliminar" ${propia || bloqueoSuper ? `disabled title="${h(motivo)}"` : ''}>${icono('papelera')}Eliminar</button>`;
+          return `<tr data-id="${h(u.id)}" class="${u.eliminado ? 'fila-eliminada' : ''}">
+            <td><strong>${h(u.nombre)}</strong>${propia ? ' <small class="etiqueta-propia">(tu cuenta)</small>' : ''}</td>
+            <td>${h(u.correo)}</td>
+            <td><span class="etiqueta-rol">${h(ROL_NOMBRE[u.rol] || u.rol)}</span></td>
+            <td>${chipEstadoCuenta(u)}</td>
+            <td class="celda-fecha">${fecha(u.fechaRegistro)}</td>
+            <td><div class="acciones-tabla">${acciones}</div></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>`
+      : vacio(conFiltros ? 'Ninguna cuenta coincide con los filtros seleccionados.' : 'No hay cuentas registradas.');
+    document.getElementById('paginacionUsuarios').innerHTML = totalPaginas > 1 ? `
+      <button class="boton boton-borde boton-peque" type="button" data-pagina="${pagina - 1}" ${pagina === 0 ? 'disabled' : ''}>Anterior</button>
+      <span>Página ${pagina + 1} de ${totalPaginas}</span>
+      <button class="boton boton-borde boton-peque" type="button" data-pagina="${pagina + 1}" ${pagina + 1 >= totalPaginas ? 'disabled' : ''}>Siguiente</button>` : '';
+  }
+
+  async function refrescar() {
+    await cargarResumen();
+    await cargar();
+    resumenActual = null;
+    actualizarAvisos();
+  }
+
+  // Ejecuta una operación y muestra el mensaje del backend si la rechaza.
+  async function ejecutar(operacion, exito) {
+    try {
+      await operacion();
+      App.toast(exito);
+      await refrescar();
+      return true;
+    } catch (error) {
+      App.toast(error.message);
+      return false;
+    }
+  }
+
+  let espera;
+  form.addEventListener('submit', event => { event.preventDefault(); cargar(); });
+  form.addEventListener('change', event => { if (event.target.tagName === 'SELECT') cargar(); });
+  document.getElementById('uBuscar').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargar, 350); });
+  document.getElementById('limpiarUsuarios').addEventListener('click', () => { form.reset(); cargar(); });
+  document.getElementById('paginacionUsuarios').addEventListener('click', event => {
+    const boton = event.target.closest('[data-pagina]');
+    if (!boton || boton.disabled) return;
+    pagina = Number(boton.dataset.pagina);
+    pintar(true);
+  });
+  document.getElementById('nuevoUsuario').addEventListener('click', () => formularioCrearUsuario(ejecutar));
+  document.getElementById('listaUsuarios').addEventListener('click', async event => {
+    const boton = event.target.closest('[data-accion]');
+    if (!boton || boton.disabled) return;
+    const u = cuentas.find(c => String(c.id) === boton.closest('[data-id]').dataset.id);
+    if (!u) return;
+    const accion = boton.dataset.accion;
+    if (accion === 'detalle') return detalleUsuario(u);
+    if (accion === 'editar') return formularioEditarUsuario(u, ejecutar);
+    if (accion === 'rol') return formularioRolUsuario(u, ejecutar);
+    if (accion === 'activar' || accion === 'desactivar') {
+      const activar = accion === 'activar';
+      const ok = await confirmar({
+        titulo: activar ? 'Activar cuenta' : 'Desactivar cuenta',
+        texto: activar
+          ? `${u.nombre} (${u.correo}) podrá volver a iniciar sesión con su rol ${u.rol}.`
+          : `${u.nombre} (${u.correo}) no podrá iniciar sesión y sus sesiones abiertas dejarán de ser válidas. Sus datos se conservan y la cuenta se puede reactivar.`,
+        boton: activar ? 'Activar' : 'Desactivar',
+        peligro: !activar
+      });
+      if (ok) await ejecutar(() => App.request(`/api/usuarios/${u.id}/estado`, {method: 'PATCH', body: JSON.stringify({activo: activar})}),
+        activar ? 'Cuenta activada.' : 'Cuenta desactivada.');
+      return;
+    }
+    if (accion === 'eliminar') return dialogoEliminarUsuario(u, ejecutar);
+  });
+
+  await cargarResumen();
+  await cargar();
+}
+
+function formularioCrearUsuario(ejecutar) {
+  mostrarDialogo('Nuevo usuario', `
+    <form class="formulario" id="formNuevoUsuario" novalidate>
+      <div class="campo"><label for="nuNombre">Nombre completo</label><input id="nuNombre" name="nombre" required minlength="3" maxlength="100"></div>
+      <div class="campo"><label for="nuCorreo">Correo electrónico</label><input id="nuCorreo" name="correo" type="email" required maxlength="120"></div>
+      <div class="fila">
+        <div class="campo"><label for="nuClave">Contraseña inicial</label><input id="nuClave" name="contrasena" type="password" required minlength="6" maxlength="100" autocomplete="new-password"></div>
+        <div class="campo"><label for="nuClave2">Confirmar contraseña</label><input id="nuClave2" type="password" required minlength="6" maxlength="100" autocomplete="new-password"></div>
+      </div>
+      <div class="campo"><label for="nuRol">Rol</label><select id="nuRol" name="rol">${opcionesRol('USUARIO')}</select></div>
+      <p class="nota-grafico" id="nuRolResumen">${h(ROL_RESUMEN.USUARIO)}</p>
+      <p class="form-error hidden" id="nuError" role="alert"></p>
+      <div class="acciones"><button class="boton boton-principal" type="submit">Crear usuario</button>
+        <button class="boton boton-borde" type="button" data-cerrar>Cancelar</button></div>
+    </form>`);
+  const formu = document.getElementById('formNuevoUsuario');
+  document.getElementById('nuRol').addEventListener('change', e => { document.getElementById('nuRolResumen').textContent = ROL_RESUMEN[e.target.value]; });
+  formu.querySelector('[data-cerrar]').addEventListener('click', () => document.getElementById('dialogo').close());
+  formu.addEventListener('submit', async event => {
+    event.preventDefault();
+    const datos = datosFormulario(formu);
+    const error = !datos.nombre || datos.nombre.length < 3 ? 'El nombre debe tener entre 3 y 100 caracteres.'
+      : !datos.correo || !correoValido(datos.correo) ? 'Escribe un correo electrónico válido.'
+      : !datos.contrasena || datos.contrasena.length < 6 ? 'La contraseña debe tener mínimo 6 caracteres.'
+      : datos.contrasena !== document.getElementById('nuClave2').value ? 'Las contraseñas no coinciden.' : '';
+    const aviso = document.getElementById('nuError');
+    aviso.textContent = error;
+    aviso.classList.toggle('hidden', !error);
+    if (error) return;
+    if (ROLES_ADMINISTRATIVOS.includes(datos.rol) && !await confirmar({
+      titulo: 'Asignar rol administrativo',
+      texto: `La nueva cuenta tendrá el rol ${datos.rol}: ${ROL_RESUMEN[datos.rol]} ¿Confirmas la asignación?`,
+      boton: `Crear como ${ROL_NOMBRE[datos.rol]}`, peligro: false
+    })) return;
+    const boton = formu.querySelector('[type="submit"]');
+    boton.disabled = true;
+    const ok = await ejecutar(() => App.request('/api/usuarios', {method: 'POST', body: JSON.stringify(datos)}), 'Usuario creado.');
+    if (ok) document.getElementById('dialogo').close(); else boton.disabled = false;
+  });
+}
+
+function formularioEditarUsuario(u, ejecutar) {
+  mostrarDialogo('Editar usuario', `
+    <form class="formulario" id="formEditarUsuario" novalidate>
+      <div class="campo"><label for="euNombre">Nombre completo</label><input id="euNombre" name="nombre" required minlength="3" maxlength="100" value="${h(u.nombre)}"></div>
+      <div class="campo"><label for="euCorreo">Correo electrónico</label><input id="euCorreo" name="correo" type="email" required maxlength="120" value="${h(u.correo)}"></div>
+      <p class="nota-grafico">El rol y el estado se cambian con sus propios botones. La contraseña no se muestra ni se modifica desde aquí.</p>
+      <p class="form-error hidden" id="euError" role="alert"></p>
+      <div class="acciones"><button class="boton boton-principal" type="submit">Guardar cambios</button>
+        <button class="boton boton-borde" type="button" data-cerrar>Cancelar</button></div>
+    </form>`);
+  const formu = document.getElementById('formEditarUsuario');
+  formu.querySelector('[data-cerrar]').addEventListener('click', () => document.getElementById('dialogo').close());
+  formu.addEventListener('submit', async event => {
+    event.preventDefault();
+    const datos = datosFormulario(formu);
+    const error = !datos.nombre || datos.nombre.length < 3 ? 'El nombre debe tener entre 3 y 100 caracteres.'
+      : !datos.correo || !correoValido(datos.correo) ? 'Escribe un correo electrónico válido.' : '';
+    const aviso = document.getElementById('euError');
+    aviso.textContent = error;
+    aviso.classList.toggle('hidden', !error);
+    if (error) return;
+    const cambios = {};
+    if (datos.nombre !== u.nombre) cambios.nombre = datos.nombre;
+    if (datos.correo.toLowerCase() !== u.correo.toLowerCase()) cambios.correo = datos.correo;
+    if (!Object.keys(cambios).length) {
+      App.toast('No hay cambios para guardar.');
+      return;
+    }
+    const ok = await ejecutar(() => App.request(`/api/usuarios/${u.id}`, {method: 'PATCH', body: JSON.stringify(cambios)}), 'Usuario actualizado.');
+    if (ok) document.getElementById('dialogo').close();
+  });
+}
+
+function formularioRolUsuario(u, ejecutar) {
+  mostrarDialogo('Cambiar rol', `
+    <form class="formulario" id="formRolUsuario">
+      <p><strong>${h(u.nombre)}</strong> · ${h(u.correo)}<br>Rol actual: <span class="etiqueta-rol">${h(ROL_NOMBRE[u.rol])}</span></p>
+      <div class="campo"><label for="ruRol">Nuevo rol</label><select id="ruRol" name="rol">${opcionesRol(u.rol)}</select></div>
+      <div id="ruPermisos">${permisosDeRol(u.rol)}</div>
+      <p class="nota-grafico">Los roles ADMINISTRADOR y SUPER_USUARIO solo se asignan a cuentas activas. No se puede degradar al último SUPER_USUARIO activo.</p>
+      <div class="acciones"><button class="boton boton-principal" type="submit">Guardar rol</button>
+        <button class="boton boton-borde" type="button" data-cerrar>Cancelar</button></div>
+    </form>`);
+  const formu = document.getElementById('formRolUsuario');
+  document.getElementById('ruRol').addEventListener('change', e => { document.getElementById('ruPermisos').innerHTML = permisosDeRol(e.target.value); });
+  formu.querySelector('[data-cerrar]').addEventListener('click', () => document.getElementById('dialogo').close());
+  formu.addEventListener('submit', async event => {
+    event.preventDefault();
+    const rol = document.getElementById('ruRol').value;
+    if (rol === u.rol) {
+      App.toast('La cuenta ya tiene ese rol.');
+      return;
+    }
+    if (ROLES_ADMINISTRATIVOS.includes(rol) && !await confirmar({
+      titulo: 'Asignar rol administrativo',
+      texto: `${u.nombre} pasará de ${u.rol} a ${rol}: ${ROL_RESUMEN[rol]} ¿Confirmas el cambio?`,
+      boton: 'Confirmar cambio de rol', peligro: false
+    })) return;
+    const ok = await ejecutar(() => App.request(`/api/usuarios/${u.id}/rol`, {method: 'PATCH', body: JSON.stringify({rol})}), `Rol actualizado a ${ROL_NOMBRE[rol]}.`);
+    if (ok) document.getElementById('dialogo').close();
+  });
+}
+
+function dialogoEliminarUsuario(u, ejecutar) {
+  mostrarDialogo('Eliminar usuario', `
+    <div class="aviso-registro aviso-peligro">${icono('papelera')}<span>Vas a eliminar la siguiente cuenta. Esta acción <strong>no se puede deshacer</strong> desde la interfaz.</span></div>
+    <dl class="clave-valor">
+      <dt>Nombre</dt><dd>${h(u.nombre)}</dd>
+      <dt>Correo</dt><dd>${h(u.correo)}</dd>
+      <dt>Rol</dt><dd>${h(ROL_NOMBRE[u.rol])}</dd>
+      <dt>Estado</dt><dd>${chipEstadoCuenta(u)}</dd>
+    </dl>
+    <p class="nota">La eliminación es <strong>lógica</strong>: la cuenta no podrá iniciar sesión ni reactivarse, pero se conservan su historial, sus aportes y los registros de auditoría, para no romper las relaciones de la base de datos.</p>
+    <form class="formulario" id="formEliminarUsuario">
+      <div class="campo"><label for="elConfirmar">Para confirmar, escribe el correo de la cuenta</label>
+        <input id="elConfirmar" autocomplete="off" placeholder="${h(u.correo)}"></div>
+      <div class="acciones"><button class="boton boton-rojo" type="submit" disabled>${icono('papelera')}Eliminar definitivamente</button>
+        <button class="boton boton-borde" type="button" data-cerrar>Cancelar</button></div>
+    </form>`);
+  const formu = document.getElementById('formEliminarUsuario');
+  const boton = formu.querySelector('[type="submit"]');
+  document.getElementById('elConfirmar').addEventListener('input', e => {
+    boton.disabled = e.target.value.trim().toLowerCase() !== u.correo.toLowerCase();
+  });
+  formu.querySelector('[data-cerrar]').addEventListener('click', () => document.getElementById('dialogo').close());
+  formu.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (boton.disabled) return;
+    boton.disabled = true;
+    const ok = await ejecutar(() => App.request(`/api/usuarios/${u.id}`, {method: 'DELETE'}), 'Cuenta eliminada. Su historial se conserva.');
+    if (ok) document.getElementById('dialogo').close(); else boton.disabled = false;
+  });
+}
+
+async function detalleUsuario(u) {
+  const correo = encodeURIComponent(u.correo);
+  mostrarDialogo('Detalle del usuario', `
+    <dl class="clave-valor">
+      <dt>Nombre completo</dt><dd>${h(u.nombre)}</dd>
+      <dt>Correo electrónico</dt><dd>${h(u.correo)}</dd>
+      <dt>Rol</dt><dd><span class="etiqueta-rol">${h(ROL_NOMBRE[u.rol] || u.rol)}</span></dd>
+      <dt>Estado</dt><dd>${chipEstadoCuenta(u)}</dd>
+      <dt>Fecha de registro</dt><dd>${fecha(u.fechaRegistro)}</dd>
+      ${u.eliminado ? `<dt>Fecha de eliminación</dt><dd>${fecha(u.fechaEliminacion)}</dd>` : ''}
+    </dl>
+    <h3 class="subtitulo-dialogo">Permisos de su rol</h3>
+    ${permisosDeRol(u.rol)}
+    <h3 class="subtitulo-dialogo">Cambios administrativos sobre la cuenta</h3>
+    <div id="duCambios">${vacio('Cargando…')}</div>
+    <a class="enlace-auditoria" href="#auditoria-sistema/modulo=USUARIOS&texto=${correo}">Ver en la auditoría del sistema ${icono('chevron')}</a>
+    <h3 class="subtitulo-dialogo">Actividad realizada por la cuenta</h3>
+    <div id="duActividad">${vacio('Cargando…')}</div>
+    <a class="enlace-auditoria" href="#auditoria-sistema/usuario=${correo}">Ver toda su actividad ${icono('chevron')}</a>`);
+  const listaCorta = registros => registros.length
+    ? `<ul class="lista-actividad">${registros.map(r => `<li><span>${chipResultado(r)}</span>
+        <span><strong>${h(r.tipoAccionEtiqueta)}:</strong> ${h(r.origen === 'MANUAL' ? r.titulo : r.descripcion)}${r.usuarioNombre ? ` · ${h(r.usuarioNombre)}` : ''}</span><small>${hace(r.fecha)}</small></li>`).join('')}</ul>`
+    : vacio('Sin registros.');
+  const [cambios, actividad] = await Promise.all([
+    App.request(`/api/admin/auditoria?modulo=USUARIOS&texto=${correo}&tamano=5`).catch(() => null),
+    App.request(`/api/admin/auditoria?usuario=${correo}&tamano=5`).catch(() => null)
+  ]);
+  const zonaCambios = document.getElementById('duCambios');
+  const zonaActividad = document.getElementById('duActividad');
+  if (zonaCambios) zonaCambios.innerHTML = cambios ? listaCorta(cambios.registros) : vacio('No se pudo consultar la auditoría.');
+  if (zonaActividad) zonaActividad.innerHTML = actividad ? listaCorta(actividad.registros) : vacio('No se pudo consultar la auditoría.');
+}
+
+// =====================================================================
 // MATRIZ DE PERMISOS
 // =====================================================================
 
+// Matriz aplicada en el backend (la consultan Kevin en «Roles y permisos» y
+// Alexis en «Usuarios y permisos»). Valores: true = Sí, false = No, texto = parcial.
+const ROLES_ORDEN = ['USUARIO', 'EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'];
+const MATRIZ_PERMISOS = [
+  ['Consultar diccionario, buscar palabras y consultar fichas', true, true, true, true],
+  ['Favoritos e historial personal', true, false, false, false],
+  ['Crear y editar contenido', false, true, 'Sí (publicación directa)', true],
+  ['Enviar a revisión', false, true, false, true],
+  ['Aprobar o rechazar publicaciones', false, 'No (ni las propias)', 'Sí, salvo las propias', 'Sí, salvo las propias'],
+  ['Gestionar catálogos territoriales y lenguas', false, 'Solo proponer', true, true],
+  ['Usuarios y roles', false, false, 'Limitado: USUARIO y EDITOR', true],
+  ['Configuración crítica y seguridad', false, false, false, true],
+  ['Auditoría', false, false, 'Su alcance (sin acciones del SUPER_USUARIO)', 'Completa'],
+  ['Respaldos', false, false, false, true],
+  ['Descargar ficha PDF', true, false, false, false]
+];
+const celdaPermiso = v => v === true ? '<span class="si">Sí</span>' : v === false ? '<span class="no">No</span>' : `<span class="parcial">${h(v)}</span>`;
+function tablaPermisos() {
+  return `<div class="tabla-envoltura"><table>
+      <thead><tr><th>Funcionalidad</th>${ROLES_ORDEN.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+      <tbody>${MATRIZ_PERMISOS.map(f => `<tr><td>${h(f[0])}</td>${f.slice(1).map(c => `<td>${celdaPermiso(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+}
+// Permisos de un rol concreto (detalle de usuario y cambio de rol).
+function permisosDeRol(rol) {
+  const i = ROLES_ORDEN.indexOf(rol) + 1;
+  if (!i) return vacio('Rol no reconocido.');
+  return `<ul class="lista-permisos">${MATRIZ_PERMISOS.map(f => `
+    <li class="${f[i] === false ? 'permiso-no' : 'permiso-si'}">${icono(f[i] === false ? 'equis' : 'exito')}<span>${h(f[0])}${typeof f[i] === 'string' ? ` <small>(${h(f[i])})</small>` : ''}</span></li>`).join('')}</ul>`;
+}
+
 function renderPermisos(contenedor) {
-  const S = '<span class="si">Sí</span>', N = '<span class="no">No</span>';
-  const P = texto => `<span class="parcial">${texto}</span>`;
-  const filas = [
-    ['Consultar diccionario, buscar palabras y consultar fichas', S, S, S, S],
-    ['Favoritos e historial personal', S, N, N, N],
-    ['Crear y editar contenido', N, S, P('Sí (publicación directa)'), S],
-    ['Enviar a revisión', N, S, N, S],
-    ['Aprobar o rechazar publicaciones', N, P('No (ni las propias)'), P('Sí, salvo las propias'), P('Sí, salvo las propias')],
-    ['Gestionar catálogos territoriales y lenguas', N, P('Solo proponer'), S, S],
-    ['Usuarios y roles', N, N, P('Limitado: USUARIO y EDITOR'), S],
-    ['Configuración crítica y seguridad', N, N, N, S],
-    ['Auditoría', N, N, S, S],
-    ['Respaldos', N, N, N, S],
-    ['Descargar ficha PDF', S, N, N, N]
-  ];
   contenedor.innerHTML = encabezado('Roles y permisos autorizados',
       'Matriz aplicada en el backend. Los permisos no se heredan entre roles y un administrador no puede elevar sus propios privilegios.') + `
-    <section class="bloque"><div class="tabla-envoltura"><table>
-      <thead><tr><th>Funcionalidad</th><th>USUARIO</th><th>EDITOR</th><th>ADMINISTRADOR</th><th>SUPER_USUARIO</th></tr></thead>
-      <tbody>${filas.map(f => `<tr><td>${h(f[0])}</td>${f.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
-    </table></div></section>`;
+    <section class="bloque">${tablaPermisos()}</section>`;
 }
 
 // =====================================================================
@@ -1832,36 +2238,313 @@ async function catalogoImagenes(destino, tipo = 'PUEBLO') {
 }
 
 // =====================================================================
-// AUDITORIA (ADMINISTRADOR, SUPER_USUARIO) — solo lectura
+// AUDITORIA Y REGISTROS (ADMINISTRADOR, SUPER_USUARIO)
+// Datos reales del backend (/api/admin/auditoria). Los registros automaticos
+// los genera el sistema y son de solo lectura; los registros manuales se
+// identifican siempre como tales. El alcance por rol lo aplica el backend.
 // =====================================================================
 
-async function renderAuditoria(contenedor) {
-  const registros = await App.request('/api/admin/auditoria');
-  contenedor.innerHTML = encabezado('Auditoría y registros',
-      'Registros de cuentas, moderación de sugerencias y flujo editorial. Son de solo lectura: no se pueden modificar ni eliminar.') + `
-    <section class="bloque">
-      <div class="acciones" style="margin-bottom:12px">
-        <div class="campo" style="flex:1"><label for="filtroAuditoria">Filtrar</label><input id="filtroAuditoria" placeholder="Acción, persona u objetivo"></div>
-        <div class="campo"><label for="origenAuditoria">Origen</label><select id="origenAuditoria"><option value="">Todos</option>
-          ${[...new Set(registros.map(r => r.origen))].map(o => `<option>${h(o)}</option>`).join('')}</select></div>
-      </div>
-      <div class="tabla-envoltura"><table>
-        <thead><tr><th>Fecha</th><th>Origen</th><th>Acción</th><th>Realizada por</th><th>Objetivo</th><th>Detalle</th></tr></thead>
-        <tbody id="tablaAuditoria"></tbody></table></div>
+const hoyIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const fechaCorta = valor => {
+  if (!valor) return '—';
+  const [a, m, d] = String(valor).split('-').map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString('es-CO', {dateStyle: 'medium'});
+};
+
+// Kevin (ADMINISTRADOR): «Auditoría y registros», con su alcance limitado.
+function renderAuditoria(contenedor, sub) {
+  return moduloAuditoria(contenedor, sub, {
+    titulo: 'Auditoría y registros',
+    descripcion: 'Consulta y seguimiento de las actividades realizadas en el sistema.',
+    nota: 'Como <strong>administrador</strong> consultas la actividad de usuarios, editores y administradores. Las acciones de las cuentas SUPER_USUARIO, la configuración crítica y los respaldos las supervisa el SUPER_USUARIO.',
+    botonManual: 'boton-principal'
+  });
+}
+
+// Alexis (SUPER_USUARIO): «Auditoría del sistema», supervisión general.
+function renderAuditoriaSistema(contenedor, sub) {
+  return moduloAuditoria(contenedor, sub, {
+    titulo: 'Auditoría del sistema',
+    descripcion: 'Supervisa las actividades generales del sistema: accesos, cuentas y roles, contenido, catálogos, configuración y respaldos.',
+    nota: 'Como <strong>SUPER_USUARIO</strong> consultas todos los registros del sistema, incluidas las acciones de otros superusuarios, la configuración y los respaldos.',
+    botonManual: 'boton-borde',
+    supervision: true
+  });
+}
+
+// Vistas rápidas de la supervisión (cada una aplica filtros reales).
+const VISTAS_SUPERVISION = [
+  ['Todo', {}],
+  ['Inicios de sesión', {tipo: 'INICIO_SESION'}],
+  ['Accesos denegados', {tipo: 'ACCESO_DENEGADO'}],
+  ['Operaciones fallidas', {resultado: 'FALLIDO'}],
+  ['Usuarios y roles', {modulo: 'USUARIOS'}],
+  ['Flujo editorial', {modulo: 'FLUJO_EDITORIAL'}],
+  ['Respaldos', {modulo: 'RESPALDOS'}],
+  ['Configuración', {modulo: 'CONFIGURACION'}]
+];
+
+async function moduloAuditoria(contenedor, sub, cfg) {
+  const opciones = await App.request('/api/admin/auditoria/opciones');
+  const lista = valores => valores.map(o => `<option value="${h(o.valor)}">${h(o.etiqueta)}</option>`).join('');
+  let pagina = 0;
+  let hayRegistros = false;
+
+  contenedor.innerHTML = encabezado(cfg.titulo, cfg.descripcion,
+      `<button class="boton ${cfg.botonManual}" type="button" id="botonRegistroManual">${icono('mas')}Agregar registro manual</button>`) + `
+    <div id="resumenAuditoria"></div>
+    <p class="nota nota-auditoria">${icono('escudo')}<span>${cfg.nota}
+      Los registros <strong>automáticos</strong> los genera el sistema al ejecutarse cada operación y no se pueden modificar ni eliminar.
+      Los <strong>registros manuales</strong> son notas escritas por una persona y se muestran por separado.</span></p>
+    ${cfg.supervision ? `
+    <div class="rejilla-dos rejilla-supervision">
+      <section class="bloque">
+        <h2>${icono('flujo')}Vistas rápidas</h2>
+        <div class="pestanas vistas-rapidas" id="vistasRapidas">${VISTAS_SUPERVISION.map(([t], i) =>
+          `<button class="pestana ${i === 0 ? 'activa' : ''}" type="button" data-vista="${i}">${h(t)}</button>`).join('')}</div>
+        <p class="nota-grafico">Cada vista aplica los filtros correspondientes sobre los registros reales.</p>
+      </section>
+      <section class="bloque">
+        <h2>${icono('barras')}Actividad por módulo</h2>
+        <div id="actividadModulos"></div>
+      </section>
+    </div>` : ''}
+    <section class="bloque bloque-auditoria-tabla">
+      <h2>${icono('buscar')}Consultar registros</h2>
+      <form class="filtros-auditoria" id="filtrosAuditoria" autocomplete="off">
+        <div class="campo campo-ancho"><label for="fUsuario">Usuario</label>
+          <input id="fUsuario" name="usuario" type="search" maxlength="150" placeholder="Nombre o correo"></div>
+        <div class="campo campo-ancho"><label for="fTexto">Buscar en la descripción</label>
+          <input id="fTexto" name="texto" type="search" maxlength="150" placeholder="Correo afectado, palabra, ID…"></div>
+        <div class="campo"><label for="fTipo">Acción</label>
+          <select id="fTipo" name="tipo"><option value="">Todas</option>${lista(opciones.tiposAccion)}</select></div>
+        <div class="campo"><label for="fModulo">Módulo</label>
+          <select id="fModulo" name="modulo"><option value="">Todos</option>${lista(opciones.modulos)}</select></div>
+        <div class="campo"><label for="fResultado">Resultado</label>
+          <select id="fResultado" name="resultado"><option value="">Todos</option>${lista(opciones.resultados)}</select></div>
+        <div class="campo"><label for="fOrigen">Tipo de registro</label>
+          <select id="fOrigen" name="origen"><option value="">Todos</option>${lista(opciones.origenes)}</select></div>
+        <div class="campo"><label for="fDesde">Fecha inicial</label><input id="fDesde" name="desde" type="date" max="${hoyIso()}"></div>
+        <div class="campo"><label for="fHasta">Fecha final</label><input id="fHasta" name="hasta" type="date" max="${hoyIso()}"></div>
+        <div class="filtros-acciones">
+          <button class="boton boton-principal" type="submit">${icono('buscar')}Buscar</button>
+          <button class="boton boton-borde" type="button" id="limpiarFiltros">${icono('equis')}Limpiar filtros</button>
+        </div>
+      </form>
+      <p class="auditoria-conteo" id="conteoAuditoria" aria-live="polite"></p>
+      <div id="tablaRegistrosAuditoria">${vacio('Cargando registros…')}</div>
+      <nav class="paginacion" id="paginacionAuditoria" aria-label="Paginación de registros"></nav>
     </section>`;
-  const pintar = () => {
-    const texto = document.getElementById('filtroAuditoria').value.trim().toLowerCase();
-    const origen = document.getElementById('origenAuditoria').value;
-    const filas = registros.filter(r => (!origen || r.origen === origen)
-      && (!texto || `${r.accion} ${r.actor} ${r.objetivo} ${r.detalle}`.toLowerCase().includes(texto)));
-    document.getElementById('tablaAuditoria').innerHTML = filas.map(r => `
-      <tr><td><small>${fecha(r.fecha)}</small></td><td>${h(r.origen)}</td><td>${h(r.accion.replaceAll('_', ' '))}</td>
-      <td>${h(r.actor)}</td><td>${h(r.objetivo)}</td><td><small>${h(r.detalle || '')}</small></td></tr>`).join('')
-      || `<tr><td colspan="6">${vacio('Sin registros.')}</td></tr>`;
-  };
-  document.getElementById('filtroAuditoria').addEventListener('input', pintar);
-  document.getElementById('origenAuditoria').addEventListener('change', pintar);
-  pintar();
+
+  const form = document.getElementById('filtrosAuditoria');
+  // Filtros iniciales desde la ruta, p. ej. #auditoria-sistema/usuario=correo (enlace desde un usuario).
+  new URLSearchParams(sub || '').forEach((valor, clave) => {
+    if (form.elements[clave]) form.elements[clave].value = valor;
+  });
+
+  async function cargarResumen() {
+    const r = await App.request('/api/admin/auditoria/resumen');
+    hayRegistros = r.registros > 0;
+    document.getElementById('resumenAuditoria').innerHTML = estadisticas([
+      ['registros', 'Registros disponibles', 'documento', 'verde', x => x.ultimaActividad ? `Último: ${hace(x.ultimaActividad)}` : 'Sin actividad aún'],
+      ['usuariosConActividad', 'Usuarios con actividad', 'personas', 'azul'],
+      ['exitosos', 'Acciones exitosas', 'exito', 'menta'],
+      ['fallidos', 'Acciones fallidas', 'equis', 'rosa'],
+      ['manuales', 'Registros manuales', 'lapiz', 'amarillo']
+    ], r);
+    const modulos = document.getElementById('actividadModulos');
+    if (modulos) {
+      const maximo = Math.max(1, ...r.porModulo.map(m => m.total));
+      modulos.innerHTML = r.porModulo.length ? `<div class="barras">${r.porModulo.map(m => `
+        <button class="barra-dato barra-boton" type="button" data-modulo="${h(m.modulo)}" title="Filtrar por ${h(m.etiqueta)}">
+          <span>${h(m.etiqueta)}</span><div class="pista"><div class="relleno" style="width:${m.total / maximo * 100}%"></div></div><strong>${h(m.total)}</strong>
+        </button>`).join('')}</div>` : vacio('Todavía no hay actividad registrada.');
+    }
+  }
+
+  function filtrosActuales() {
+    const datos = new URLSearchParams();
+    new FormData(form).forEach((valor, clave) => {
+      const limpio = String(valor).trim();
+      if (limpio) datos.set(clave, limpio);
+    });
+    return datos;
+  }
+
+  async function cargarTabla() {
+    const filtros = filtrosActuales();
+    if (filtros.get('desde') && filtros.get('hasta') && filtros.get('hasta') < filtros.get('desde')) {
+      App.toast('La fecha final no puede ser anterior a la fecha inicial.');
+      return;
+    }
+    filtros.set('pagina', pagina);
+    filtros.set('tamano', 15);
+    const destino = document.getElementById('tablaRegistrosAuditoria');
+    let datos;
+    try {
+      datos = await App.request(`/api/admin/auditoria?${filtros}`);
+    } catch (error) {
+      destino.innerHTML = vacio(`No se pudieron consultar los registros: ${error.message}`);
+      return;
+    }
+    const conFiltros = [...filtrosActuales().keys()].length > 0;
+    document.getElementById('conteoAuditoria').textContent = datos.total
+      ? `${datos.total} ${datos.total === 1 ? 'registro encontrado' : 'registros encontrados'}${conFiltros ? ' con los filtros aplicados' : ''}.`
+      : '';
+    destino.innerHTML = datos.registros.length ? tablaRegistros(datos.registros)
+      : vacio(conFiltros || hayRegistros
+        ? 'Ningún registro coincide con los filtros seleccionados.'
+        : 'Todavía no existen actividades registradas. Las acciones que se realicen en el sistema (inicios de sesión, cambios de contenido, revisiones, cambios de cuentas…) aparecerán aquí automáticamente.');
+    const nav = document.getElementById('paginacionAuditoria');
+    nav.innerHTML = datos.totalPaginas > 1 ? `
+      <button class="boton boton-borde boton-peque" type="button" data-pagina="${pagina - 1}" ${pagina === 0 ? 'disabled' : ''}>Anterior</button>
+      <span>Página ${pagina + 1} de ${datos.totalPaginas}</span>
+      <button class="boton boton-borde boton-peque" type="button" data-pagina="${pagina + 1}" ${pagina + 1 >= datos.totalPaginas ? 'disabled' : ''}>Siguiente</button>` : '';
+  }
+
+  const marcarVista = indice => document.querySelectorAll('#vistasRapidas [data-vista]')
+    .forEach(b => b.classList.toggle('activa', Number(b.dataset.vista) === indice));
+  const buscar = () => { pagina = 0; cargarTabla(); };
+  let espera;
+  form.addEventListener('submit', event => { event.preventDefault(); marcarVista(-1); buscar(); });
+  form.addEventListener('change', event => { if (event.target.tagName === 'SELECT' || event.target.type === 'date') { marcarVista(-1); buscar(); } });
+  form.addEventListener('input', event => {
+    if (event.target.type !== 'search') return;
+    clearTimeout(espera);
+    espera = setTimeout(() => { marcarVista(-1); buscar(); }, 400);
+  });
+  document.getElementById('limpiarFiltros').addEventListener('click', () => { form.reset(); marcarVista(0); buscar(); });
+  document.getElementById('vistasRapidas')?.addEventListener('click', event => {
+    const boton = event.target.closest('[data-vista]');
+    if (!boton) return;
+    form.reset();
+    Object.entries(VISTAS_SUPERVISION[Number(boton.dataset.vista)][1]).forEach(([c, v]) => { form.elements[c].value = v; });
+    marcarVista(Number(boton.dataset.vista));
+    buscar();
+  });
+  document.getElementById('actividadModulos')?.addEventListener('click', event => {
+    const boton = event.target.closest('[data-modulo]');
+    if (!boton) return;
+    form.reset();
+    form.elements.modulo.value = boton.dataset.modulo;
+    marcarVista(-1);
+    buscar();
+  });
+  document.getElementById('paginacionAuditoria').addEventListener('click', event => {
+    const boton = event.target.closest('[data-pagina]');
+    if (!boton || boton.disabled) return;
+    pagina = Number(boton.dataset.pagina);
+    cargarTabla();
+  });
+  document.getElementById('tablaRegistrosAuditoria').addEventListener('click', event => {
+    const boton = event.target.closest('[data-detalle]');
+    if (boton) detalleAuditoria(boton.dataset.detalle);
+  });
+  document.getElementById('botonRegistroManual').addEventListener('click', () =>
+    formularioRegistroManual(opciones.categoriasManuales, async () => { await cargarResumen(); buscar(); }));
+
+  if (sub) marcarVista(-1);
+  await cargarResumen();
+  await cargarTabla();
+}
+
+function tablaRegistros(registros) {
+  return `<div class="tabla-envoltura"><table class="tabla-auditoria tabla-registros">
+    <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Acción</th><th>Módulo</th><th>Descripción</th><th>Resultado</th><th><span class="sr-only">Detalle</span></th></tr></thead>
+    <tbody>${registros.map(r => {
+      const manual = r.origen === 'MANUAL';
+      return `<tr class="${manual ? 'fila-manual' : ''}">
+        <td class="celda-fecha">${fecha(r.fecha)}</td>
+        <td><strong class="celda-usuario">${h(r.usuarioNombre || r.usuarioCorreo || 'Sin sesión iniciada')}</strong>${r.usuarioNombre && r.usuarioCorreo ? `<small class="apagado">${h(r.usuarioCorreo)}</small>` : ''}</td>
+        <td>${r.usuarioRol ? `<span class="etiqueta-rol">${h(ROL_NOMBRE[r.usuarioRol] || r.usuarioRol)}</span>` : '<span class="apagado">—</span>'}</td>
+        <td>${h(r.tipoAccionEtiqueta)}</td>
+        <td>${h(r.moduloEtiqueta)}</td>
+        <td class="celda-descripcion">${manual ? `<strong>${h(r.titulo)}</strong><small>${h(r.categoriaEtiqueta)} · Fecha del evento: ${fechaCorta(r.fechaEvento)}</small>` : h(r.descripcion)}</td>
+        <td>${chipResultado(r)}</td>
+        <td><button class="boton boton-borde boton-peque" type="button" data-detalle="${h(r.id)}" aria-label="Ver detalle del registro ${h(r.id)}">Ver detalle</button></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+async function detalleAuditoria(id) {
+  let r;
+  try {
+    r = await App.request(`/api/admin/auditoria/${encodeURIComponent(id)}`);
+  } catch (error) {
+    App.toast(error.message);
+    return;
+  }
+  const fila = (clave, valor) => valor === null || valor === undefined || valor === '' ? '' : `<dt>${h(clave)}</dt><dd>${valor}</dd>`;
+  const persona = h(r.usuarioNombre || r.usuarioCorreo || 'Sin sesión iniciada');
+  let cuerpo;
+  if (r.origen === 'MANUAL') {
+    cuerpo = `<p class="aviso-registro aviso-manual">${icono('lapiz')}<span><strong>Registro manual.</strong> Lo escribió ${persona}; no corresponde a una acción ejecutada automáticamente por el sistema.</span></p>
+      <dl class="clave-valor">
+        ${fila('Título', h(r.titulo))}
+        ${fila('Categoría', h(r.categoriaEtiqueta))}
+        ${fila('Fecha del evento', fechaCorta(r.fechaEvento))}
+        ${fila('Descripción', h(r.descripcion))}
+        ${fila('Observaciones', h(r.observaciones))}
+        ${fila('Registrado por', `${persona}${r.usuarioCorreo ? ` · ${h(r.usuarioCorreo)}` : ''}`)}
+        ${fila('Rol', h(ROL_NOMBRE[r.usuarioRol] || r.usuarioRol))}
+        ${fila('Fecha de registro', fecha(r.fecha))}
+      </dl>`;
+  } else {
+    cuerpo = `<p class="aviso-registro">${icono('escudo')}<span><strong>Registro automático</strong> generado por el sistema${r.fuente === 'HISTORIAL_ANTERIOR' ? ' (incorporado del historial que el sistema guardaba antes de este módulo)' : ''}. No se puede modificar ni eliminar.</span></p>
+      <dl class="clave-valor">
+        ${fila('Fecha y hora', fecha(r.fecha))}
+        ${fila('Usuario responsable', persona)}
+        ${fila('Correo', h(r.usuarioCorreo))}
+        ${fila('Rol', h(ROL_NOMBRE[r.usuarioRol] || r.usuarioRol))}
+        ${fila('Tipo de acción', h(r.tipoAccionEtiqueta))}
+        ${fila('Módulo', h(r.moduloEtiqueta))}
+        ${fila('Descripción', h(r.descripcion))}
+        ${fila('Resultado', chipResultado(r))}
+        ${fila('Motivo del fallo', h(r.motivo))}
+        ${fila('Código de respuesta', h(r.codigoHttp))}
+        ${fila('Elemento afectado', h(r.entidad))}
+        ${fila('Operación', r.operacion ? `<code>${h(r.operacion)}</code>` : '')}
+        ${fila('Número de registro', h(r.id))}
+      </dl>`;
+  }
+  mostrarDialogo('Detalle del registro', cuerpo);
+}
+
+function formularioRegistroManual(categorias, alGuardar) {
+  mostrarDialogo('Agregar registro manual', `
+    <p class="aviso-registro aviso-manual">${icono('lapiz')}<span>Los registros manuales documentan hechos que no registra el sistema (incidencias, mantenimientos, reuniones…). Se mostrarán siempre como <strong>Registro manual</strong> con tu nombre y no se podrán editar ni eliminar.</span></p>
+    <form class="formulario" id="formRegistroManual">
+      <div class="campo"><label for="mTitulo">Título o nombre del registro</label><input id="mTitulo" name="titulo" required maxlength="150"></div>
+      <div class="campo"><label for="mDescripcion">Descripción</label><textarea id="mDescripcion" name="descripcion" required maxlength="1000"></textarea></div>
+      <div class="fila">
+        <div class="campo"><label for="mCategoria">Categoría</label><select id="mCategoria" name="categoria" required>
+          ${categorias.map(c => `<option value="${h(c.valor)}">${h(c.etiqueta)}</option>`).join('')}</select></div>
+        <div class="campo"><label for="mFecha">Fecha</label><input id="mFecha" name="fecha" type="date" required max="${hoyIso()}" value="${hoyIso()}"></div>
+      </div>
+      <div class="campo"><label for="mObservaciones">Observaciones (opcional)</label><textarea id="mObservaciones" name="observaciones" maxlength="2000"></textarea></div>
+      <div class="acciones"><button class="boton boton-principal" type="submit">Guardar registro manual</button>
+        <button class="boton boton-borde" type="button" id="cancelarManual">Cancelar</button></div>
+    </form>`);
+  const dialogo = document.getElementById('dialogo');
+  document.getElementById('cancelarManual').addEventListener('click', () => dialogo.close());
+  document.getElementById('formRegistroManual').addEventListener('submit', async event => {
+    event.preventDefault();
+    const boton = event.target.querySelector('[type="submit"]');
+    boton.disabled = true;
+    try {
+      await App.request('/api/admin/auditoria/manuales', {method: 'POST', body: JSON.stringify(datosFormulario(event.target))});
+      dialogo.close();
+      App.toast('Registro manual guardado.');
+      await alGuardar();
+    } catch (error) {
+      App.toast(error.message);
+      boton.disabled = false;
+    }
+  });
 }
 
 // =====================================================================

@@ -44,6 +44,14 @@ public class Usuario {
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime fechaRegistro = LocalDateTime.now();
 
+    /**
+     * Eliminacion logica: la cuenta deja de existir para el sistema (no inicia
+     * sesion, no se lista ni se reactiva) pero se conservan su historial, sus
+     * aportes y los registros de auditoria que la mencionan.
+     */
+    @Column(name = "fecha_eliminacion")
+    private LocalDateTime fechaEliminacion;
+
     public Usuario() {
     }
 
@@ -95,6 +103,15 @@ public class Usuario {
         this.activo = activo;
     }
 
+    public LocalDateTime getFechaEliminacion() {
+        return fechaEliminacion;
+    }
+    public void setFechaEliminacion(LocalDateTime fechaEliminacion) {
+        this.fechaEliminacion = fechaEliminacion;
+    }
+    public boolean isEliminado() {
+        return fechaEliminacion != null;
+    }
     public LocalDateTime getFechaRegistro() {
         return fechaRegistro;
     }

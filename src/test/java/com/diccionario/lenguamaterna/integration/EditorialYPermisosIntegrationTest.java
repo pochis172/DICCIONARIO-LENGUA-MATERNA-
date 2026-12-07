@@ -257,9 +257,10 @@ class EditorialYPermisosIntegrationTest {
             .andExpect(jsonPath("$.rol").value("EDITOR"));
 
         // La accion queda en la auditoria.
-        mockMvc.perform(como(ADMIN, get("/api/admin/auditoria")))
+        mockMvc.perform(como(ADMIN, get("/api/admin/auditoria").param("tipo", "CAMBIO_ROL").param("usuario", ADMIN)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[*].accion", hasItem("CAMBIO_ROL")));
+            .andExpect(jsonPath("$.registros[*].tipoAccion", hasItem("CAMBIO_ROL")))
+            .andExpect(jsonPath("$.registros[*].resultado", hasItem("EXITOSO")));
     }
 
     @Test

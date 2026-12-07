@@ -1,132 +1,15 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Usuarios | Diccionario de Lenguas Maternas</title>
-  <link rel="stylesheet" href="/css/styles.css">
+  <meta charset="UTF-8" />
+  <title>Usuarios y permisos | Diccionario de Lenguas Maternas de Colombia</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+  <!-- La gestión de usuarios vive en el panel del SUPER_USUARIO («Usuarios y permisos»).
+       Esta dirección se conserva solo para no romper enlaces guardados. -->
+  <meta http-equiv="refresh" content="0; url=/panel.html#usuarios" />
+  <script>location.replace('/panel.html#usuarios');</script>
 </head>
 <body>
-<header class="nav">
-  <div class="container nav-inner">
-    <a class="brand" href="/">
-      <img class="brand-logo" src="/img/logo.svg" alt="" width="62" height="44" />
-      <span class="brand-text">Diccionario de Lenguas Maternas<small>Administración de usuarios</small></span>
-    </a>
-    <nav class="nav-links">
-      <a href="/panel.html">Mi panel</a>
-      <a data-super-user-only class="hidden" href="/usuarios.html">Usuarios</a>
-      <button data-logout>Salir</button>
-    </nav>
-  </div>
-</header>
-
-<section class="page-header">
-  <div class="container">
-    <span class="eyebrow">Acceso exclusivo SUPER_USUARIO</span>
-    <h1>Gestión de usuarios</h1>
-    <p class="muted">Consulta cuentas, cambia roles y activa o desactiva usuarios. Las contraseñas nunca se muestran.</p>
-  </div>
-</section>
-
-<main class="container" style="padding:32px 0 70px">
-  <div id="pageMessage" class="form-message hidden" role="status" aria-live="polite"></div>
-
-  <section class="card">
-    <div class="panel-title">
-      <div>
-        <h2>Usuarios registrados</h2>
-        <p id="userCount" class="muted">Cargando usuarios…</p>
-      </div>
-      <button id="newUser" class="btn btn-primary" type="button">Nuevo usuario</button>
-    </div>
-
-    <div class="search-box" style="margin:0 0 18px">
-    <input id="userSearch" type="search" placeholder="Buscar por nombre o correo…">
-    <select id="userRoleFilter" aria-label="Filtrar por rol">
-      <option value="">Todos los roles</option>
-      <option value="USUARIO">USUARIO</option>
-      <option value="EDITOR">EDITOR</option>
-      <option value="ADMINISTRADOR">ADMINISTRADOR</option>
-      <option value="SUPER_USUARIO">SUPER_USUARIO</option>
-    </select>
-    <select id="userStatusFilter" aria-label="Filtrar por estado">
-      <option value="">Todos los estados</option>
-      <option value="true">Activos</option>
-      <option value="false">Inactivos</option>
-    </select>
-    <button id="userSearchButton" class="btn btn-secondary" type="button">Buscar</button>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-        <tr>
-          <th>Nombre</th>
-          <th>Correo</th>
-          <th>Rol</th>
-        <th>Estado</th>
-        <th>Registro</th>
-          <th>Acciones</th>
-        </tr>
-        </thead>
-        <tbody id="userRows">
-      <tr><td colspan="6">Cargando usuarios…</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="userDetails" class="card hidden" style="margin-top:20px" aria-live="polite"></section>
-</main>
-
-<div id="userModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="userModalTitle">Nuevo usuario</h3>
-      <button id="closeUserModal" class="modal-close" type="button" aria-label="Cerrar">×</button>
-    </div>
-
-    <form id="userForm" class="form">
-      <input id="userId" type="hidden">
-
-      <div class="field">
-        <label for="userName">Nombre</label>
-        <input id="userName" required minlength="3" maxlength="100">
-      </div>
-
-      <div class="field">
-        <label for="userEmail">Correo</label>
-        <input id="userEmail" type="email" required maxlength="120">
-      </div>
-
-      <div id="passwordField" class="field">
-        <label for="userPassword">Contraseña inicial</label>
-        <input id="userPassword" type="password" required minlength="6" maxlength="100" autocomplete="new-password">
-      </div>
-
-      <div class="field">
-        <label for="userRole">Rol</label>
-        <select id="userRole" required>
-          <option value="USUARIO">USUARIO</option>
-          <option value="EDITOR">EDITOR</option>
-          <option value="ADMINISTRADOR">ADMINISTRADOR</option>
-          <option value="SUPER_USUARIO">SUPER_USUARIO</option>
-        </select>
-        <small id="roleHelp" class="muted"></small>
-      </div>
-
-      <div id="formMessage" class="form-message hidden" role="alert"></div>
-
-      <div class="actions">
-        <button id="cancelUserModal" type="button" class="btn btn-secondary">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script src="/js/api.js"></script>
-<script src="/js/usuarios.js"></script>
+  <p><a href="/panel.html#usuarios">Ir a Usuarios y permisos</a></p>
 </body>
 </html>

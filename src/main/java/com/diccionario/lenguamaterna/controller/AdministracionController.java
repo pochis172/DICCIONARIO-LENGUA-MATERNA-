@@ -1,10 +1,11 @@
 package com.diccionario.lenguamaterna.controller;
 
+import com.diccionario.lenguamaterna.entity.AuditoriaCatalogo.TipoAccion;
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import com.diccionario.lenguamaterna.dto.UsuarioCrudDtos.UsuarioResponse;
 import com.diccionario.lenguamaterna.dto.EditorialDtos.HistorialEditorialResponse;
 import com.diccionario.lenguamaterna.security.RolActual;
 import com.diccionario.lenguamaterna.service.AdministracionService;
-import com.diccionario.lenguamaterna.service.AdministracionService.RegistroAuditoria;
 import com.diccionario.lenguamaterna.service.EditorialService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -60,6 +61,8 @@ public class AdministracionController {
             @Valid @RequestBody EstadoCuentaRequest request,
             Authentication authentication
     ) {
+        AuditoriaContexto.describir(TipoAccion.CAMBIO_ESTADO_CUENTA,
+                Boolean.TRUE.equals(request.activo()) ? "Activación de una cuenta" : "Desactivación de una cuenta");
         return service.cambiarEstadoCuenta(id, request.activo(), authentication.getName(), RolActual.de(authentication));
     }
 
@@ -70,16 +73,17 @@ public class AdministracionController {
             @Valid @RequestBody RolCuentaRequest request,
             Authentication authentication
     ) {
+        AuditoriaContexto.describir(TipoAccion.CAMBIO_ROL, "Cambio de rol de una cuenta a " + nombreRol(request.rol()));
         return service.cambiarRolCuenta(id, request.rol(), authentication.getName(), RolActual.de(authentication));
     }
 
-    // ===================== AUDITORIA (solo lectura) =====================
-
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
-    @GetMapping("/api/admin/auditoria")
-    public List<RegistroAuditoria> auditoria() {
-        return service.auditoria();
+    /** Nombre de rol apto para la auditoria (solo letras y guion bajo). */
+    static String nombreRol(String rol) {
+        String limpio = rol == null ? "" : rol.trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z_]", "");
+        return limpio.isEmpty() ? "(sin indicar)" : limpio.substring(0, Math.min(limpio.length(), 30));
     }
+
+    // La consulta de auditoria esta en AuditoriaController.
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPER_USUARIO')")
     @GetMapping("/api/admin/actividad-reciente")

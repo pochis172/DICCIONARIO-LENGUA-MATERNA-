@@ -1,5 +1,6 @@
 package com.diccionario.lenguamaterna.config;
 
+import com.diccionario.lenguamaterna.service.AuditoriaContexto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -173,6 +174,9 @@ public class ApiExceptionHandler {
     private Map<String, Object> error(
             String message
     ) {
+
+        // El mismo mensaje que ve el usuario queda como motivo en la auditoria.
+        AuditoriaContexto.motivo(message);
 
         Map<String, Object> map =
                 new LinkedHashMap<>();
