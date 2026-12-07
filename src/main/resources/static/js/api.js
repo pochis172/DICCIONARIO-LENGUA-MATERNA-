@@ -58,7 +58,7 @@ window.App = (() => {
       // El servidor revoca el token; aunque falle (token vencido), la sesion local se cierra.
       try { await request('/api/auth/logout',{method:'POST'}); } catch { /* sesion ya invalida */ }
       sessionStorage.removeItem('authToken');
-      location.href='/';
+      location.href='/login.html';
     });
     return user;
   }

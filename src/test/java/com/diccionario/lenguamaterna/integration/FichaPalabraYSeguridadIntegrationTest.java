@@ -202,6 +202,11 @@ class FichaPalabraYSeguridadIntegrationTest {
         mockMvc.perform(multipart("/api/admin/audio/upload").file(falso)
                 .header(HttpHeaders.AUTHORIZATION, bearer(EDITOR_CORREO)))
             .andExpect(status().isBadRequest());
+
+        // Una solicitud que no es multipart es un error del cliente (400), no un 500.
+        mockMvc.perform(post("/api/admin/audio/upload")
+                .header(HttpHeaders.AUTHORIZATION, bearer(EDITOR_CORREO)))
+            .andExpect(status().isBadRequest());
     }
 
     // ---------------------------------------------------------------
@@ -253,13 +258,13 @@ class FichaPalabraYSeguridadIntegrationTest {
         for (String esperado : List.of(
                 "Diccionario de Lenguas Maternas de Colombia",
                 "Un espacio digital para conocer, preservar y valorar la riqueza lingüística y cultural "
-                    + "de los pueblos y comunidades de Colombia, mediante palabras, significados, audios y "
+                    + "de los pueblos y comunidades de Colombia, mediante palabras, significados y "
                     + "saberes de sus lenguas maternas",
                 ">Explorar Diccionario</a>",
                 ">Conocer los Pueblos</a>",
                 ">Iniciar sesión</a>",
-                "href=\"/login.html?next=/diccionario.html\"",
-                "Palabras y significados", "Audios", "Pueblos y territorios", "Saberes culturales")) {
+                "href=\"/login.html?next=/panel.html%23palabras\"",
+                "Palabras y significados", "Lenguas", "Pueblos y territorios", "Saberes culturales")) {
             assertTrue(portada.contains(esperado), "La portada debe contener: " + esperado);
         }
         // La portada no consume ningun endpoint privado del diccionario.

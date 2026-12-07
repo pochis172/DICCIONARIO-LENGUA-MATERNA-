@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Diccionario de Lenguas Maternas de Colombia: palabras, significados, audios y saberes de los pueblos y comunidades de Colombia." />
+  <meta name="description" content="Diccionario de Lenguas Maternas de Colombia: palabras, significados y saberes de los pueblos y comunidades de Colombia." />
   <title>Diccionario de Lenguas Maternas de Colombia</title>
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/css/portada.css" />
@@ -54,10 +54,10 @@
         <path d="M150 14c60-6 120-6 184-2" stroke="#1f4fa8" stroke-width="5" fill="none" stroke-linecap="round"/>
         <path d="M210 19c45-5 85-5 124-2" stroke="#d7262e" stroke-width="5" fill="none" stroke-linecap="round"/>
       </svg>
-      <p class="hero-descripcion">Un espacio digital para conocer, preservar y valorar la riqueza lingüística y cultural de los pueblos y comunidades de Colombia, mediante palabras, significados, audios y saberes de sus lenguas maternas.</p>
+      <p class="hero-descripcion">Un espacio digital para conocer, preservar y valorar la riqueza lingüística y cultural de los pueblos y comunidades de Colombia, mediante palabras, significados y saberes de sus lenguas maternas.</p>
       <div class="hero-acciones">
-        <a class="boton boton-principal" id="explorarDiccionario" href="/login.html?next=/diccionario.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg>Explorar Diccionario</a>
-        <a class="boton boton-contorno" id="conocerPueblos" href="/registro.html?next=/diccionario.html%23territorio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14a5 5 0 0 1 4 6"/></svg>Conocer los Pueblos</a>
+        <a class="boton boton-principal" id="explorarDiccionario" href="/login.html?next=/panel.html%23palabras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg>Explorar Diccionario</a>
+        <a class="boton boton-contorno" id="conocerPueblos" href="/registro.html?next=/panel.html%23pueblos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14a5 5 0 0 1 4 6"/></svg>Conocer los Pueblos</a>
       </div>
       <p class="hero-nota" id="notaAcceso">
         Para consultar el diccionario debes <a href="/login.html">iniciar sesión</a> o <a href="/registro.html">crear una cuenta</a>.
@@ -73,9 +73,9 @@
         <p>Consulta vocabulario en distintas lenguas maternas, con su traducción, significado y ejemplos de uso.</p>
       </article>
       <article class="tarjeta tarjeta-amarilla">
-        <span class="tarjeta-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></span>
-        <h3>Audios</h3>
-        <p>Escucha la pronunciación registrada de las palabras.</p>
+        <span class="tarjeta-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+        <h3>Lenguas</h3>
+        <p>Conoce las lenguas registradas, su familia lingüística y su región.</p>
       </article>
       <article class="tarjeta tarjeta-azul">
         <span class="tarjeta-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14a5 5 0 0 1 4 6"/></svg></span>
@@ -101,10 +101,9 @@
         <ul class="lista-check">
           <li>Búsqueda por palabra, lengua y categoría.</li>
           <li>Traducciones, significados y ejemplos de uso.</li>
-          <li>Pronunciación en audio cuando está disponible.</li>
           <li>Favoritos, historial de consulta y fichas en PDF para usuarios registrados.</li>
         </ul>
-        <a class="boton boton-principal" data-destino-diccionario href="/login.html?next=/diccionario.html">Explorar Diccionario</a>
+        <a class="boton boton-principal" data-destino-diccionario href="/login.html?next=/panel.html%23palabras">Explorar Diccionario</a>
       </div>
       <div class="panel-candado" aria-hidden="true">
         <div class="busqueda-demo">
@@ -130,9 +129,9 @@
         <li><strong>Departamento</strong><span>32 departamentos y Bogotá, D. C.</span></li>
         <li><strong>Pueblo o comunidad</strong><span>Pueblos indígenas y comunidades lingüísticas.</span></li>
         <li><strong>Lengua</strong><span>La lengua materna asociada.</span></li>
-        <li><strong>Palabras</strong><span>Términos, significados y audios.</span></li>
+        <li><strong>Palabras</strong><span>Términos, significados y traducciones.</span></li>
       </ol>
-      <a class="boton boton-amarillo" data-destino-pueblos href="/registro.html?next=/diccionario.html%23territorio">Conocer los Pueblos</a>
+      <a class="boton boton-amarillo" data-destino-pueblos href="/registro.html?next=/panel.html%23pueblos">Conocer los Pueblos</a>
     </div>
   </section>
 
@@ -142,7 +141,7 @@
       <div>
         <span class="etiqueta">Acerca de</span>
         <h2 id="tituloAcerca">Un proyecto para valorar la diversidad lingüística</h2>
-        <p>Este diccionario es un proyecto académico que reúne palabras, significados, audios y saberes de lenguas maternas de Colombia. La información cultural y territorial se publica acompañada de su fuente documental y pasa por un proceso de revisión antes de publicarse.</p>
+        <p>Este diccionario es un proyecto académico que reúne palabras, significados y saberes de lenguas maternas de Colombia. La información cultural y territorial se publica acompañada de su fuente documental y pasa por un proceso de revisión antes de publicarse.</p>
       </div>
       <ul class="principios">
         <li><strong>Respeto</strong><span>El conocimiento pertenece a los pueblos y comunidades que lo conservan.</span></li>

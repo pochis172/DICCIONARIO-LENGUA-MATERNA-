@@ -16,8 +16,8 @@ const ROL_NOMBRE = {
 };
 
 const ROL_DESCRIPCION = {
-  USUARIO: 'Explora y consulta el Diccionario de Lenguas Maternas de Colombia, conoce palabras, significados, audios y la riqueza cultural de nuestros pueblos.',
-  EDITOR: 'Consulta el diccionario y gestiona el contenido de las lenguas maternas: crea, edita y enriquece palabras, audios, fichas culturales y datos de pueblos y territorios, para su revisión y publicación.',
+  USUARIO: 'Explora y consulta el Diccionario de Lenguas Maternas de Colombia, conoce palabras, significados y la riqueza cultural de nuestros pueblos.',
+  EDITOR: 'Consulta el diccionario y gestiona el contenido de las lenguas maternas: crea, edita y enriquece palabras, fichas culturales y datos de pueblos y territorios, para su revisión y publicación.',
   ADMINISTRADOR: 'Gestiona los usuarios autorizados, los catálogos, las aprobaciones y la seguridad del Diccionario de Lenguas Maternas.',
   SUPER_USUARIO: 'Tienes el control total del sistema. Gestiona, aprueba, publica y supervisa el contenido del Diccionario de Lenguas Maternas de Colombia.'
 };
@@ -67,106 +67,98 @@ const icono = (nombre, clase = '') =>
 // Menus por rol (fieles a los disenos de referencia).
 // g = titulo de grupo, s = seccion interna, h = otro modulo, sub = submenu,
 // sep = separador, insignia = contador del resumen, salir = cierre de sesion.
+// Modulos de consulta comunes a los cuatro roles (cada uno con ruta propia).
+const MODULOS_COMUNES = [
+  {t: 'Palabras', i: 'texto', s: 'palabras'},
+  {t: 'Lenguas', i: 'globo', s: 'lenguas'},
+  {t: 'Categorías', i: 'capas', s: 'categorias'},
+  {t: 'Traducciones', i: 'traducir', s: 'traducciones'},
+  {t: 'Pueblos y territorios', i: 'personas', s: 'pueblos'},
+  {t: 'Regiones', i: 'pin', s: 'regiones'},
+  {t: 'Territorio', i: 'datos', s: 'territorio'},
+  {t: 'Fichas culturales', i: 'hoja', s: 'fichas'}
+];
+
 const MENUS = {
   USUARIO: [
     {t: 'Inicio', i: 'inicio', s: 'inicio'},
-    {t: 'Explorar diccionario', i: 'libro', h: '/diccionario.html'},
-    {t: 'Palabras y significados', i: 'buscar', h: '/diccionario.html#categorias'},
-    {t: 'Audios y pronunciación', i: 'audifonos', s: 'audios'},
-    {t: 'Pueblos y territorios', i: 'personas', h: '/diccionario.html#territorio'},
-    {t: 'Saberes culturales', i: 'hoja', h: '/diccionario.html#pueblos'},
+    {g: 'Explorar'},
+    ...MODULOS_COMUNES,
     {sep: true},
-    {t: 'Mi perfil', i: 'perfil', h: '/perfil.html'},
-    {t: 'Favoritos', i: 'corazon', h: '/diccionario.html#favoritos'},
-    {t: 'Historial', i: 'reloj', h: '/diccionario.html#historial'},
-    {t: 'Cerrar sesión', i: 'salir', salir: true}
+    {g: 'Mi espacio'},
+    {t: 'Descargar fichas PDF', i: 'documento', s: 'pdf'},
+    {t: 'Favoritos', i: 'corazon', s: 'favoritos'},
+    {t: 'Historial', i: 'reloj', s: 'historial'},
+    {t: 'Mi perfil', i: 'perfil', s: 'perfil'}
   ],
   EDITOR: [
     {t: 'Inicio', i: 'inicio', s: 'inicio'},
-    {t: 'Diccionario', i: 'libro', h: '/diccionario.html'},
-    {t: 'Palabras', i: 'texto', h: '/diccionario.html#categorias'},
-    {t: 'Audios', i: 'audifonos', s: 'audios'},
-    {t: 'Pueblos y territorios', i: 'personas', h: '/diccionario.html#territorio'},
-    {t: 'Fichas culturales', i: 'hoja', s: 'fichas'},
+    {g: 'Explorar'},
+    ...MODULOS_COMUNES,
     {sep: true},
     {t: 'Edición de contenido', i: 'lapiz', abierto: true, sub: [
-      {t: 'Gestionar palabras', h: '/admin.html'},
-      {t: 'Gestionar audios', h: '/admin.html'},
-      {t: 'Gestionar fichas culturales', s: 'fichas'},
-      {t: 'Gestionar pueblos', s: 'propuestas'},
-      {t: 'Gestionar territorios', s: 'propuestas'},
+      {t: 'Nueva palabra', s: 'palabras/nueva'},
+      {t: 'Gestionar pueblos', s: 'propuestas/pueblo'},
+      {t: 'Gestionar territorios', s: 'propuestas/territorio'},
       {t: 'Borradores', s: 'borradores'},
       {t: 'Enviar a revisión', s: 'revision'}
     ]},
     {sep: true},
-    {t: 'Mi perfil', i: 'perfil', h: '/perfil.html'},
-    {t: 'Cerrar sesión', i: 'salir', salir: true}
+    {t: 'Mi perfil', i: 'perfil', s: 'perfil'}
   ],
   ADMINISTRADOR: [
     {t: 'Dashboard', i: 'inicio', s: 'inicio'},
     {g: 'Administración'},
-    {t: 'Usuarios', i: 'personas', s: 'usuarios'},
+    {t: 'Usuarios', i: 'personas', s: 'cuentas'},
     {t: 'Roles y permisos', i: 'escudo', s: 'permisos'},
-    {t: 'Cuentas', i: 'usuarioClave', s: 'cuentas'},
     {t: 'Configuración del sistema', i: 'engranaje', s: 'operativa'},
     {sep: true},
-    {g: 'Gestión de contenido'},
-    {t: 'Catálogos', i: 'capas', abierto: false, sub: [
-      {t: 'Departamentos', s: 'catalogos/departamentos'},
-      {t: 'Pueblos y comunidades', s: 'catalogos/pueblos'},
-      {t: 'Relaciones territoriales', s: 'catalogos/relaciones'},
-      {t: 'Imágenes', s: 'catalogos/imagenes'}
-    ]},
-    {t: 'Lenguas', i: 'libro', h: '/admin.html#idiomas'},
-    {t: 'Palabras', i: 'texto', h: '/admin.html'},
-    {t: 'Pueblos y territorios', i: 'pin', s: 'catalogos/pueblos'},
-    {t: 'Solicitudes y flujo', i: 'flujo', s: 'aprobaciones', insignia: 'solicitudes'},
+    {g: 'Contenido'},
+    ...MODULOS_COMUNES,
+    {t: 'Imágenes', i: 'imagen', s: 'catalogos/imagenes'},
+    {t: 'Aprobaciones', i: 'flujo', s: 'aprobaciones', insignia: 'solicitudes'},
     {sep: true},
     {g: 'Seguridad y control'},
     {t: 'Auditoría y registros', i: 'documento', s: 'auditoria'},
     {t: 'Seguridad', i: 'escudo', s: 'seguridad'},
-    {t: 'Cerrar sesión', i: 'salir', salir: true}
+    {t: 'Mi perfil', i: 'perfil', s: 'perfil'}
   ],
   SUPER_USUARIO: [
     {t: 'Panel principal', i: 'inicio', s: 'inicio'},
-    {t: 'Diccionario', i: 'libro', abierto: false, sub: [
-      {t: 'Explorar diccionario', h: '/diccionario.html'},
-      {t: 'Pueblos y territorios', h: '/diccionario.html#territorio'}
-    ]},
-    {t: 'Gestión de contenido', i: 'lapiz', abierto: true, sub: [
-      {t: 'Palabras', h: '/admin.html'},
-      {t: 'Traducciones', h: '/admin.html'},
-      {t: 'Audios', s: 'audios'},
-      {t: 'Imágenes', s: 'catalogos/imagenes'},
-      {t: 'Fichas culturales', s: 'fichas'}
-    ]},
-    {t: 'Catálogos', i: 'capas', abierto: true, sub: [
-      {t: 'Categorías', h: '/diccionario.html#categorias'},
-      {t: 'Lenguas', h: '/admin.html#idiomas'},
-      {t: 'Pueblos y comunidades', s: 'catalogos/pueblos'},
-      {t: 'Departamentos y territorios', s: 'catalogos/departamentos'}
-    ]},
+    {t: 'Catálogos', i: 'capas', abierto: true, sub: MODULOS_COMUNES.map(({t, s}) => ({t, s}))},
+    {t: 'Imágenes', i: 'imagen', s: 'catalogos/imagenes'},
     {t: 'Aprobaciones', i: 'aprobar', s: 'aprobaciones', insignia: 'solicitudes', destacado: true},
     {t: 'Usuarios y permisos', i: 'personas', h: '/usuarios.html'},
-    {t: 'Auditoría e historial', i: 'reloj', s: 'auditoria'},
+    {t: 'Auditoría del sistema', i: 'reloj', s: 'auditoria'},
     {t: 'Reportes', i: 'barras', s: 'reportes'},
     {t: 'Configuración', i: 'engranaje', s: 'sistema'},
     {t: 'Seguridad', i: 'escudo', s: 'seguridad'},
     {t: 'Respaldos', i: 'datos', s: 'respaldos'},
-    {t: 'Cerrar sesión', i: 'salir', salir: true}
+    {t: 'Mi perfil', i: 'perfil', s: 'perfil'}
   ]
 };
 
+const TODOS = ['USUARIO', 'EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'];
 // Secciones internas y roles que pueden abrirlas (el backend vuelve a validarlo).
 const SECCIONES = {
-  inicio: {roles: ['USUARIO', 'EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'], render: renderInicio},
-  audios: {roles: ['USUARIO', 'EDITOR', 'SUPER_USUARIO'], render: renderAudios},
-  fichas: {roles: ['EDITOR', 'SUPER_USUARIO'], render: renderFichas},
+  inicio: {roles: TODOS, render: renderInicio},
+  palabras: {roles: TODOS, render: renderPalabras},
+  lenguas: {roles: TODOS, render: renderLenguas},
+  categorias: {roles: TODOS, render: renderCategorias},
+  traducciones: {roles: TODOS, render: renderTraducciones},
+  pueblos: {roles: TODOS, render: renderPueblos},
+  regiones: {roles: TODOS, render: renderRegiones},
+  territorio: {roles: TODOS, render: renderTerritorio},
+  fichas: {roles: TODOS, render: renderFichas},
+  perfil: {roles: TODOS, render: renderPerfil},
+  pdf: {roles: ['USUARIO'], render: renderPdf},
+  favoritos: {roles: ['USUARIO'], render: renderFavoritos},
+  historial: {roles: ['USUARIO'], render: renderHistorial},
   propuestas: {roles: ['EDITOR', 'SUPER_USUARIO'], render: renderPropuestas},
-  borradores: {roles: ['EDITOR', 'SUPER_USUARIO'], render: c => renderBorradores(c, '')},
+  borradores: {roles: ['EDITOR', 'SUPER_USUARIO'], render: (c, sub) => renderBorradores(c, ESTADOS_EDITORIALES.includes(String(sub || '').toUpperCase()) ? String(sub).toUpperCase() : '')},
   revision: {roles: ['EDITOR', 'SUPER_USUARIO'], render: c => renderBorradores(c, 'ENVIABLES')},
   aprobaciones: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderAprobaciones},
-  usuarios: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, false)},
+  usuarios: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, true)},
   cuentas: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: c => renderCuentas(c, true)},
   permisos: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderPermisos},
   operativa: {roles: ['ADMINISTRADOR', 'SUPER_USUARIO'], render: renderOperativa},
@@ -178,6 +170,15 @@ const SECCIONES = {
   reportes: {roles: ['SUPER_USUARIO'], render: renderReportes}
 };
 
+const ESTADOS_EDITORIALES = ['BORRADOR', 'EN_REVISION', 'RECHAZADA', 'PUBLICADA'];
+// Los cinco indicadores generales: iguales para los cuatro roles (GET /api/panel/resumen).
+const INDICADORES_GENERALES = [
+  ['usuarios', 'Usuarios', 'personas', 'verde'],
+  ['palabrasPublicadas', 'Palabras publicadas', 'libro', 'amarillo'],
+  ['lenguas', 'Lenguas', 'globo', 'azul'],
+  ['pueblosComunidades', 'Pueblos y comunidades', 'personas', 'rosa'],
+  ['departamentos', 'Departamentos', 'pin', 'lila']
+];
 let usuario = null;
 let resumenActual = null;
 const h = valor => App.escapeHtml(valor ?? '');
@@ -283,7 +284,7 @@ function enlazarCabecera() {
 
 function buscarEnDiccionario(texto) {
   const limpio = String(texto || '').trim();
-  location.href = limpio ? `/diccionario.html?buscar=${encodeURIComponent(limpio)}` : '/diccionario.html';
+  location.hash = limpio ? `palabras/q=${encodeURIComponent(limpio)}` : 'palabras';
 }
 
 function cerrarMenuMovil() {
@@ -305,6 +306,10 @@ async function abrirSeccion() {
     activo.closest('details')?.setAttribute('open', '');
   }
 
+  const dialogoAbierto = document.getElementById('dialogo');
+  if (dialogoAbierto.open) dialogoAbierto.close();
+  document.getElementById('menuUsuario').classList.add('hidden');
+  document.getElementById('botonUsuario').setAttribute('aria-expanded', 'false');
   const contenido = document.getElementById('contenido');
   contenido.innerHTML = vacio('Cargando…');
   try {
@@ -455,7 +460,7 @@ function estadisticas(lista, resumen) {
 }
 
 function mosaico(lista, clase = '') {
-  return `<div class="mosaico ${clase}">${lista.map(([ico, titulo, texto, href, color, insignia]) => `
+  return `<div class="mosaico ${clase}" style="--columnas:${lista.length}">${lista.map(([ico, titulo, texto, href, color, insignia]) => `
     <a class="mosaico-item color-${color || 'verde'}" href="${h(href)}">
       <span class="mosaico-icono">${icono(ico)}</span>
       <span class="mosaico-texto"><strong>${h(titulo)}</strong>${texto ? `<small>${h(texto)}</small>` : ''}</span>
@@ -480,15 +485,13 @@ async function renderInicio(contenedor) {
 }
 
 // ---------- Karen (USUARIO) ----------
-function inicioUsuario(contenedor, resumen) {
+async function inicioUsuario(contenedor, resumen) {
   const tarjetas = [
-    ['libro', 'Explorar diccionario', 'Consulta el vocabulario de las lenguas maternas.', '/diccionario.html', 'verde', '/img/libro-abierto.jpg'],
-    ['traducir', 'Palabras y significados', 'Conoce palabras en lenguas maternas y su traducción.', '/diccionario.html#categorias', 'amarillo', '/img/hojas-cafe.jpg'],
-    ['altavoz', 'Audios y pronunciación', 'Escucha la pronunciación original de las palabras.', '#audios', 'azul', null],
-    ['personas', 'Pueblos y territorios', 'Descubre los pueblos y sus territorios en Colombia.', '/diccionario.html#territorio', 'rosa', '/img/rio-guapi.jpg'],
-    ['hoja', 'Saberes culturales', 'Explora historias, tradiciones y conocimientos ancestrales.', '/diccionario.html#pueblos', 'menta', '/img/maloca-mitu.jpg']
+    ['traducir', 'Palabras y significados', 'Conoce palabras en lenguas maternas y su traducción.', '#palabras', 'amarillo', '/img/hojas-cafe.jpg'],
+    ['personas', 'Pueblos y territorios', 'Descubre los pueblos y sus territorios en Colombia.', '#pueblos', 'rosa', '/img/rio-guapi.jpg'],
+    ['hoja', 'Fichas culturales', 'Explora el contexto cultural documentado de cada palabra.', '#fichas', 'menta', '/img/maloca-mitu.jpg'],
+    ['documento', 'Descargar fichas PDF', 'Genera la ficha en PDF de una palabra publicada.', '#pdf', 'verde', '/img/libro-abierto.jpg']
   ];
-  const onda = Array.from({length: 26}, (_, i) => `<i style="height:${[6, 12, 20, 10, 26, 14, 8, 22, 30, 12, 18, 9, 24][i % 13]}px"></i>`).join('');
   contenedor.innerHTML = heroe({
     texto: ROL_DESCRIPCION.USUARIO,
     extra: `<form class="heroe-busqueda" id="busquedaInicio" role="search">
@@ -496,28 +499,27 @@ function inicioUsuario(contenedor, resumen) {
         ${icono('buscar')}<input id="busquedaInicioTexto" placeholder="Busca una palabra, lengua o significado…" autocomplete="off" />
         <button type="submit">Buscar</button>
       </form>`
-  }) + `
-    <section class="tarjetas-karen" aria-label="Explora el diccionario">
+  }) + estadisticas(INDICADORES_GENERALES, resumen) + `
+    <section class="tarjetas-karen" aria-label="Explora el diccionario" style="--columnas:${tarjetas.length}">
       ${tarjetas.map(([ico, titulo, texto, href, color, imagen]) => `
         <a class="tarjeta-karen color-${color}" href="${h(href)}">
           <span class="tarjeta-karen-icono">${icono(ico)}</span>
           <strong>${h(titulo)}</strong><small>${h(texto)}</small>
-          ${imagen ? `<img src="${h(imagen)}" alt="" loading="lazy" />`
-            : `<span class="reproductor-demo" aria-hidden="true"><span class="play"></span><span class="onda">${onda}</span></span>`}
+          <img src="${h(imagen)}" alt="" loading="lazy" />
         </a>`).join('')}
     </section>
     <section class="bloque mi-espacio">
       <h2>${icono('perfil')}Mi espacio</h2>
       <div class="mi-espacio-datos">
-        ${[['misFavoritos', 'Mis favoritos', 'corazon', '/diccionario.html#favoritos'],
-           ['miHistorial', 'Mi historial', 'reloj', '/diccionario.html#historial'],
-           ['palabrasPublicadas', 'Palabras publicadas', 'libro', '/diccionario.html#categorias'],
-           ['lenguas', 'Lenguas', 'globo', '/diccionario.html'],
-           ['pueblosComunidades', 'Pueblos y comunidades', 'personas', '/diccionario.html#pueblos'],
-           ['departamentos', 'Departamentos', 'pin', '/diccionario.html#territorio']].map(([clave, titulo, ico, href]) => `
+        ${[['misFavoritos', 'Mis favoritos', 'corazon', '#favoritos'],
+           ['miHistorial', 'Mi historial', 'reloj', '#historial'],
+           ['palabrasPublicadas', 'Palabras publicadas', 'libro', '#palabras'],
+           ['lenguas', 'Lenguas', 'globo', '#lenguas'],
+           ['pueblosComunidades', 'Pueblos y comunidades', 'personas', '#pueblos'],
+           ['departamentos', 'Departamentos', 'pin', '#territorio']].map(([clave, titulo, ico, href]) => `
           <a href="${h(href)}">${icono(ico)}<span>${h(titulo)}</span><strong>${h(resumen[clave] ?? 0)}</strong></a>`).join('')}
       </div>
-      <p class="nota">Las fichas en PDF se descargan desde cada palabra en «Palabras y significados».</p>
+      <p class="nota">Las fichas en PDF se descargan desde «Descargar fichas PDF».</p>
     </section>`;
   document.getElementById('busquedaInicio').addEventListener('submit', event => {
     event.preventDefault();
@@ -540,23 +542,17 @@ async function inicioEditor(contenedor, resumen) {
   contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.EDITOR}) + `
     <div class="rejilla-editor">
       <div class="columna-principal">
-        ${estadisticas([
-          ['palabrasRegistradas', 'Palabras registradas', 'libro', 'verde'],
-          ['audiosAsociados', 'Audios asociados', 'audifonos', 'amarillo'],
-          ['pueblosComunidades', 'Pueblos / comunidades', 'personas', 'azul'],
-          ['departamentos', 'Departamentos registrados', 'pin', 'rosa']
-        ], resumen)}
+        ${estadisticas(INDICADORES_GENERALES, resumen)}
         <section class="acciones-edicion">
           <h2 class="titulo-linea">${icono('lapiz')}Acciones de edición</h2>
           ${mosaico([
-            ['texto', 'Crear palabra', 'Registra nuevas palabras y significados.', '/admin.html', 'verde'],
-            ['lapiz', 'Editar contenido', 'Actualiza palabras, traducciones y descripciones.', '/admin.html', 'amarillo'],
-            ['audifonos', 'Gestionar audios', 'Sube, edita o asocia audios de pronunciación.', '/admin.html', 'verde']
+            ['texto', 'Crear palabra', 'Registra nuevas palabras y significados.', '#palabras/nueva', 'verde'],
+            ['lapiz', 'Editar contenido', 'Actualiza palabras, traducciones y descripciones.', '#palabras', 'amarillo']
           ], 'mosaico-grande')}
           ${mosaico([
             ['imagen', 'Editar fichas culturales', 'Actualiza información, imágenes y saberes.', '#fichas', 'verde'],
-            ['personas', 'Gestionar pueblos', 'Propón cambios en pueblos y comunidades.', '#propuestas', 'amarillo'],
-            ['pin', 'Gestionar territorios', 'Propón cambios en departamentos y su relación cultural.', '#propuestas', 'arena'],
+            ['personas', 'Gestionar pueblos', 'Propón cambios en pueblos y comunidades.', '#propuestas/pueblo', 'amarillo'],
+            ['pin', 'Gestionar territorios', 'Propón cambios en departamentos y su relación cultural.', '#propuestas/territorio', 'arena'],
             ['documento', 'Borradores', 'Guarda avances de tus ediciones.', '#borradores', 'lila', resumen.misBorradores || ''],
             ['enviar', 'Enviar a revisión', 'Remite tus cambios para validación.', '#revision', 'azul']
           ], 'mosaico-cinco')}
@@ -568,7 +564,7 @@ async function inicioEditor(contenedor, resumen) {
           ${listaEditorial(borradores, 'No tienes borradores pendientes.', 'Modificado')}
         </section>
         <section class="bloque">
-          <h2 class="titulo-con-enlace">${icono('enviar')}Enviados a revisión (${enRevision.length})<a href="#borradores">Ver todos ${icono('chevron')}</a></h2>
+          <h2 class="titulo-con-enlace">${icono('enviar')}Enviados a revisión (${enRevision.length})<a href="#borradores/en_revision">Ver todos ${icono('chevron')}</a></h2>
           ${listaEditorial(enRevision, 'No tienes contenido en revisión.', 'Enviado')}
         </section>
         ${resumen.misPropuestasPendientes ? `<p class="nota">Tienes <strong>${h(resumen.misPropuestasPendientes)}</strong> propuestas territoriales pendientes de revisión.</p>` : ''}
@@ -583,13 +579,7 @@ async function inicioAdministrador(contenedor, resumen) {
     App.request('/api/admin/actividad-reciente')
   ]);
   contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.ADMINISTRADOR, variante: 'heroe-kevin'}) +
-    estadisticas([
-      ['usuarios', 'Usuarios registrados', 'personas', 'verde'],
-      ['lenguas', 'Lenguas registradas', 'capas', 'amarillo'],
-      ['palabrasRegistradas', 'Palabras/publicaciones', 'libro', 'azul', r => `${r.palabrasPublicadas} publicadas`],
-      ['pueblosComunidades', 'Pueblos y comunidades', 'personas', 'lila'],
-      ['registrosAuditoria', 'Registros de auditoría', 'documento', 'rosa']
-    ], resumen) + `
+    estadisticas(INDICADORES_GENERALES, resumen) + `
     <div class="rejilla-dos rejilla-kevin">
       <section class="bloque">
         <h2>${icono('capas')}Gestión de administración</h2>
@@ -597,7 +587,7 @@ async function inicioAdministrador(contenedor, resumen) {
           ['personas', 'Gestionar usuarios', 'Activar, desactivar y asignar roles autorizados.', '#cuentas'],
           ['escudo', 'Roles y permisos', 'Consulta los permisos de cada rol.', '#permisos'],
           ['engranaje', 'Configuración', 'Parámetros operativos del sistema.', '#operativa'],
-          ['capas', 'Catálogos', 'Administrar departamentos, regiones y pueblos.', '#catalogos'],
+          ['capas', 'Catálogos territoriales', 'Administrar departamentos, pueblos y relaciones.', '#catalogos'],
           ['flujo', 'Solicitudes y flujo', 'Aprobar o rechazar contenido.', '#aprobaciones', 'verde', resumen.solicitudes || ''],
           ['candado', 'Seguridad', 'Monitorear accesos y políticas de seguridad.', '#seguridad']
         ], 'mosaico-lista')}
@@ -678,25 +668,18 @@ async function inicioSuperUsuario(contenedor, resumen) {
   ];
 
   contenedor.innerHTML = heroe({texto: ROL_DESCRIPCION.SUPER_USUARIO, variante: 'heroe-alexis'}) +
-    estadisticas([
-      ['usuarios', 'Usuarios', 'personas', 'verde', r => `${r.administradores} admin. · ${r.editores} editores`],
-      ['palabrasRegistradas', 'Palabras', 'libro', 'amarillo', r => `${r.palabrasPublicadas} publicadas`],
-      ['lenguas', 'Lenguas', 'globo', 'azul'],
-      ['pueblosComunidades', 'Pueblos y comunidades', 'personas', 'rosa'],
-      ['departamentos', 'Departamentos', 'pin', 'lila'],
-      ['audiosAsociados', 'Audios', 'altavoz', 'menta']
-    ], resumen) + `
+    estadisticas(INDICADORES_GENERALES, resumen) + `
     <div class="rejilla-dos">
       <section class="bloque">
         <h2>${icono('personas')}Acceso rápido</h2>
         ${mosaico([
-          ['libro', 'Gestionar palabras', '', '/admin.html'],
-          ['capas', 'Categorías', '', '/diccionario.html#categorias'],
-          ['globo', 'Lenguas', '', '/admin.html#idiomas'],
-          ['personas', 'Pueblos y territorios', '', '#catalogos/pueblos'],
+          ['libro', 'Palabras', '', '#palabras'],
+          ['capas', 'Categorías', '', '#categorias'],
+          ['globo', 'Lenguas', '', '#lenguas'],
+          ['personas', 'Pueblos y territorios', '', '#pueblos'],
           ['usuarioClave', 'Usuarios y permisos', '', '/usuarios.html'],
           ['escudo', 'Aprobar cambios', '', '#aprobaciones', 'verde', resumen.solicitudes || ''],
-          ['nube', 'Publicar contenido', '', '/admin.html'],
+          ['imagen', 'Imágenes', '', '#catalogos/imagenes'],
           ['barras', 'Reportes', '', '#reportes']
         ], 'mosaico-rapido')}
       </section>
@@ -767,60 +750,530 @@ function listaSolicitudes(solicitudes) {
 }
 
 // =====================================================================
-// AUDIOS PUBLICADOS
+// MODULOS DE CONSULTA COMUNES A LOS CUATRO ROLES
+// Cada modulo tiene ruta, encabezado y datos propios dentro del panel.
 // =====================================================================
-
-async function renderAudios(contenedor) {
-  const palabras = await App.request('/api/diccionario/palabras');
-  const conAudio = palabras.filter(p => Array.isArray(p.audios) && p.audios.length);
-  contenedor.innerHTML = encabezado('Audios y pronunciación', 'Palabras publicadas que tienen pronunciación registrada.') + (
-    conAudio.length
-      ? `<div class="audio-rejilla">${conAudio.map(p => `
-          <article class="audio-tarjeta">
-            <strong>${h(p.espanol)}</strong>
-            <small>${h(App.firstTranslation(p))} · ${h(p.lengua?.nombre)}</small>
-            ${p.audios.map(a => `<audio controls preload="none" src="${h(a.urlAudio)}"></audio>`).join('')}
-          </article>`).join('')}</div>`
-      : vacio('Aún no hay audios publicados en el diccionario.'));
+const ROLES_EDITORIALES = ['EDITOR', 'ADMINISTRADOR', 'SUPER_USUARIO'];
+const cacheConsultas = new Map();
+function consultar(url) {
+  if (!cacheConsultas.has(url)) {
+    cacheConsultas.set(url, App.request(url).catch(error => { cacheConsultas.delete(url); throw error; }));
+  }
+  return cacheConsultas.get(url);
+}
+const normalizar = valor => String(valor || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const unicos = valores => [...new Set(valores.filter(v => typeof v === 'string' && v.trim()))];
+const fuenteEnlace = (nombre, url) => {
+  if (!nombre && !url) return '<span class="apagado">Sin fuente registrada.</span>';
+  return url && /^https?:\/\//i.test(url)
+    ? `${nombre ? `${h(nombre)} · ` : ''}<a href="${h(url)}" target="_blank" rel="noopener noreferrer">Consultar fuente</a>`
+    : h(nombre);
+};
+function tabla(cabeceras, filas, textoVacio) {
+  return filas.length
+    ? `<div class="tabla-envoltura"><table class="tabla-auditoria tabla-modulo"><thead><tr>${cabeceras.map(c => `<th>${h(c)}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>`
+    : vacio(textoVacio);
 }
 
-// =====================================================================
-// FICHAS CULTURALES (EDITOR, SUPER_USUARIO)
-// =====================================================================
+// Imagenes de pueblos y regiones: primero las cargadas en el catalogo (base de
+// datos); si no hay, las del repositorio documentadas en img/catalogo/imagenes.json.
+let imagenesCatalogoPromesa = null;
+function imagenesCatalogo() {
+  if (!imagenesCatalogoPromesa) {
+    imagenesCatalogoPromesa = Promise.all([
+      App.request('/api/diccionario/catalogo/imagenes/PUEBLO').catch(() => []),
+      App.request('/api/diccionario/catalogo/imagenes/REGION').catch(() => []),
+      fetch('/img/catalogo/imagenes.json').then(r => r.ok ? r.json() : {pueblos: {}, regiones: {}}).catch(() => ({pueblos: {}, regiones: {}}))
+    ]).then(([pueblos, regiones, manifiesto]) => ({
+      pueblo: nombre => {
+        const db = pueblos.find(i => i.nombre === nombre);
+        if (db) return {url: db.imagenUrl, credito: db.fuenteNombre, fuenteUrl: db.fuenteUrl};
+        const m = manifiesto.pueblos?.[nombre];
+        return m ? {url: `/img/catalogo/${m.archivo}`, credito: `${m.autor} · ${m.licencia}`, fuenteUrl: m.fuente, descripcion: m.descripcion} : null;
+      },
+      region: (id, nombre) => {
+        const db = regiones.find(i => String(i.entidadId) === String(id));
+        if (db) return {url: db.imagenUrl, credito: db.fuenteNombre, fuenteUrl: db.fuenteUrl};
+        const m = manifiesto.regiones?.[nombre];
+        return m ? {url: `/img/catalogo/${m.archivo}`, credito: `${m.autor} · ${m.licencia}`, fuenteUrl: m.fuente, descripcion: m.descripcion} : null;
+      }
+    }));
+  }
+  return imagenesCatalogoPromesa;
+}
+function figuraCatalogo(imagen, alt) {
+  return imagen
+    ? `<figure class="tarjeta-catalogo-imagen"><img src="${h(imagen.url)}" alt="${h(alt)}" loading="lazy" />
+        <figcaption>${imagen.fuenteUrl ? `<a href="${h(imagen.fuenteUrl)}" target="_blank" rel="noopener noreferrer">${h(imagen.credito || 'Fuente')}</a>` : h(imagen.credito || '')}</figcaption></figure>`
+    : `<figure class="tarjeta-catalogo-imagen provisional"><img src="/img/logo.svg" alt="" loading="lazy" /><figcaption>Imagen provisional: sin fotografía verificada</figcaption></figure>`;
+}
 
-async function renderFichas(contenedor) {
-  contenedor.innerHTML = encabezado('Gestionar fichas culturales',
-      'Documenta la información cultural de una palabra. Toda información cultural debe acompañarse de su fuente.') + `
-    <div class="rejilla">
-      <section class="bloque">
-        <h2>1. Selecciona la palabra</h2>
-        <form class="acciones" id="fichaBuscar">
-          <div class="campo" style="flex:1"><label for="fichaTexto">Palabra en español</label><input id="fichaTexto" placeholder="Ej.: agua"></div>
-          <button class="boton boton-principal" type="submit">Buscar</button>
-        </form>
-        <ul class="lista" id="fichaResultados"></ul>
-      </section>
-      <section class="bloque" id="fichaEditor">${vacio('Selecciona una palabra para documentar su ficha.')}</section>
-    </div>`;
+// ---------- PALABRAS ----------
+async function renderPalabras(contenedor, sub) {
+  const editorial = ROLES_EDITORIALES.includes(usuario.rol);
+  const busquedaInicial = sub && sub.startsWith('q=') ? decodeURIComponent(sub.slice(2)) : '';
+  const [lenguas, categorias] = await Promise.all([consultar('/api/diccionario/lenguas'), consultar('/api/diccionario/categorias')]);
+  contenedor.innerHTML = encabezado('Palabras',
+      editorial ? 'Palabras del diccionario y su estado editorial. Solo las publicadas son visibles para los usuarios.'
+        : 'Palabras publicadas con su traducción, lengua, categoría y significado.',
+      editorial ? '<button class="boton boton-principal" type="button" id="nuevaPalabra">Nueva palabra</button>' : '') + `
+    <form class="acciones filtros-modulo" id="filtroPalabras" role="search">
+      <div class="campo campo-ancho"><label for="fpTexto">Buscar</label><input id="fpTexto" placeholder="Palabra, traducción o significado" value="${h(busquedaInicial)}"></div>
+      <div class="campo"><label for="fpLengua">Lengua</label><select id="fpLengua"><option value="">Todas</option>${lenguas.map(l => `<option value="${h(l.id)}">${h(l.nombre)}</option>`).join('')}</select></div>
+      <div class="campo"><label for="fpCategoria">Categoría</label><select id="fpCategoria"><option value="">Todas</option>${categorias.map(c => `<option>${h(c)}</option>`).join('')}</select></div>
+    </form>
+    <section class="bloque" id="listaPalabras">${vacio('Cargando…')}</section>`;
 
-  const resultados = document.getElementById('fichaResultados');
-  document.getElementById('fichaBuscar').addEventListener('submit', async event => {
-    event.preventDefault();
-    const texto = document.getElementById('fichaTexto').value.trim();
-    resultados.innerHTML = '<li>Buscando…</li>';
-    try {
-      const palabras = await App.request(`/api/admin/palabras${texto ? `?q=${encodeURIComponent(texto)}` : ''}`);
-      resultados.innerHTML = palabras.length ? palabras.slice(0, 20).map(p => `
-        <li><div class="lista-texto"><strong>${h(p.espanol)}</strong><small>${h(p.lengua?.nombre)} · ${h(p.categoria)}</small></div>
-        <button class="boton boton-borde boton-peque" type="button" data-ficha="${h(p.id)}">Documentar</button></li>`).join('')
-        : '<li>No se encontraron palabras.</li>';
-    } catch (error) {
-      resultados.innerHTML = `<li>${h(error.message)}</li>`;
+  let palabras;
+  const estados = new Map();
+  if (editorial) {
+    const [todas, editoriales] = await Promise.all([App.request('/api/admin/palabras'), App.request('/api/editorial/palabras').catch(() => [])]);
+    palabras = todas;
+    editoriales.forEach(e => estados.set(e.palabraId, e.estado));
+  } else {
+    palabras = await App.request('/api/diccionario/palabras');
+  }
+
+  const pintar = () => {
+    const q = normalizar(document.getElementById('fpTexto').value.trim());
+    const lengua = document.getElementById('fpLengua').value;
+    const categoria = document.getElementById('fpCategoria').value;
+    const filtradas = palabras.filter(p => (!lengua || String(p.lengua?.id) === lengua)
+      && (!categoria || p.categoria === categoria)
+      && (!q || [p.espanol, App.firstTranslation(p), p.significado].some(v => normalizar(v).includes(q))));
+    document.getElementById('listaPalabras').innerHTML = `<p class="nota">${filtradas.length} palabra(s).</p>` + tabla(
+      ['Palabra', 'Traducción', 'Lengua', 'Categoría', 'Significado', ...(editorial ? ['Estado'] : []), 'Acciones'],
+      filtradas.map(p => `<tr>
+        <td><strong>${h(p.espanol)}</strong></td><td>${h(App.firstTranslation(p))}</td><td>${h(p.lengua?.nombre)}</td>
+        <td>${h(p.categoria)}</td><td>${h(p.significado)}</td>
+        ${editorial ? `<td>${estados.has(p.id) ? estadoChip(estados.get(p.id)) : '<span class="apagado">—</span>'}</td>` : ''}
+        <td><div class="acciones-tabla">
+          <button class="boton boton-borde boton-peque" type="button" data-ver="${h(p.id)}">Ver ficha</button>
+          ${editorial ? `<button class="boton boton-amarillo boton-peque" type="button" data-editar="${h(p.id)}">Editar</button>` : ''}
+          ${usuario.rol === 'USUARIO' ? `<button class="boton boton-borde boton-peque" type="button" data-favorito="${h(p.id)}" aria-pressed="${p.favorito ? 'true' : 'false'}">${p.favorito ? '♥ En favoritos' : '♡ Favorito'}</button>` : ''}
+        </div></td></tr>`),
+      'No hay palabras con esos filtros.');
+  };
+  document.getElementById('filtroPalabras').addEventListener('input', pintar);
+  document.getElementById('filtroPalabras').addEventListener('submit', event => event.preventDefault());
+  document.getElementById('listaPalabras').addEventListener('click', async event => {
+    const ver = event.target.closest('[data-ver]');
+    const editar = event.target.closest('[data-editar]');
+    const favorito = event.target.closest('[data-favorito]');
+    if (ver) return verFichaPalabra(palabras.find(p => String(p.id) === ver.dataset.ver));
+    if (editar) return formularioPalabra(palabras.find(p => String(p.id) === editar.dataset.editar), lenguas, categorias, () => renderPalabras(contenedor));
+    if (favorito) {
+      const palabra = palabras.find(p => String(p.id) === favorito.dataset.favorito);
+      try {
+        await App.request(`/api/usuario/favoritos/${encodeURIComponent(palabra.id)}`, {method: palabra.favorito ? 'DELETE' : 'POST'});
+        palabra.favorito = !palabra.favorito;
+        App.toast(palabra.favorito ? 'Guardado en favoritos.' : 'Eliminado de favoritos.');
+        pintar();
+      } catch (error) {
+        App.toast(error.message);
+      }
     }
   });
-  resultados.addEventListener('click', event => {
-    const boton = event.target.closest('[data-ficha]');
-    if (boton) editarFicha(boton.dataset.ficha);
+  if (editorial) {
+    document.getElementById('nuevaPalabra').addEventListener('click', () => formularioPalabra(null, lenguas, categorias, () => renderPalabras(contenedor)));
+    if (sub === 'nueva') formularioPalabra(null, lenguas, categorias, () => renderPalabras(contenedor));
+  }
+  pintar();
+}
+
+async function verFichaPalabra(palabra) {
+  if (!palabra) return;
+  const ficha = await App.request(`/api/diccionario/palabras/${encodeURIComponent(palabra.id)}/ficha`).catch(() => null);
+  const lista = valores => valores?.length ? valores.map(h).join(' · ') : '<span class="apagado">Sin registro.</span>';
+  mostrarDialogo(palabra.espanol, `
+    <dl class="clave-valor">
+      <dt>Traducción</dt><dd>${(palabra.traducciones || []).map(t => `${h(t.traduccion)} <small>(${h(t.lengua)})</small>`).join('<br>') || '—'}</dd>
+      <dt>Lengua</dt><dd>${h(palabra.lengua?.nombre)} · ${h(palabra.lengua?.familiaLinguistica || 'Familia no registrada')}</dd>
+      <dt>Categoría</dt><dd>${h(palabra.categoria)}</dd>
+      <dt>Significado</dt><dd>${h(palabra.significado)}</dd>
+      <dt>Ejemplos</dt><dd>${(palabra.ejemplos || []).map(h).join('<br>') || '<span class="apagado">Sin ejemplos.</span>'}</dd>
+      <dt>Pueblo o comunidad</dt><dd>${h(ficha?.pueblo?.nombre || palabra.puebloComunidad || '—')}</dd>
+      <dt>Departamento(s)</dt><dd>${lista(ficha?.departamentos)}</dd>
+      <dt>Región(es)</dt><dd>${lista(ficha?.regiones)}</dd>
+      <dt>Información cultural</dt><dd>${h(ficha?.informacionCultural || 'No documentada.')}</dd>
+      <dt>Fuente</dt><dd>${fuenteEnlace(ficha?.fuenteNombre, ficha?.fuenteUrl)}</dd>
+    </dl>`);
+}
+
+function formularioPalabra(palabra, lenguas, categorias, alGuardar) {
+  const traduccion = palabra?.traducciones?.[0];
+  mostrarDialogo(palabra ? `Editar «${palabra.espanol}»` : 'Nueva palabra', `
+    <form class="formulario" id="formPalabra">
+      <div class="fila">
+        <div class="campo"><label for="wEspanol">Palabra en español</label><input id="wEspanol" required maxlength="120" value="${h(palabra?.espanol)}"></div>
+        <div class="campo"><label for="wCategoria">Categoría</label><input id="wCategoria" required maxlength="80" list="wCategorias" value="${h(palabra?.categoria)}">
+          <datalist id="wCategorias">${categorias.map(c => `<option value="${h(c)}"></option>`).join('')}</datalist></div>
+      </div>
+      <div class="campo"><label for="wSignificado">Significado</label><textarea id="wSignificado" required maxlength="500">${h(palabra?.significado)}</textarea></div>
+      <div class="fila">
+        <div class="campo"><label for="wLengua">Lengua</label><select id="wLengua" required>${lenguas.map(l => `<option value="${h(l.id)}" ${String(l.id) === String(palabra?.lengua?.id) ? 'selected' : ''}>${h(l.nombre)}</option>`).join('')}</select></div>
+        <div class="campo"><label for="wTraduccion">Traducción</label><input id="wTraduccion" maxlength="150" value="${h(traduccion?.traduccion)}"></div>
+      </div>
+      <div class="fila">
+        <div class="campo"><label for="wEjemplo">Ejemplo de uso</label><input id="wEjemplo" maxlength="255" value="${h(palabra?.ejemplos?.[0])}"></div>
+        <div class="campo"><label for="wPueblo">Pueblo o comunidad</label><input id="wPueblo" maxlength="100" value="${h(palabra?.puebloComunidad)}"></div>
+      </div>
+      ${usuario.rol === 'EDITOR' ? '<p class="nota">Al guardar, la palabra queda en <strong>borrador</strong>. Envíala a revisión desde «Enviar a revisión».</p>' : ''}
+      <div class="acciones"><button class="boton boton-principal" type="submit">Guardar</button></div>
+    </form>`);
+  document.getElementById('formPalabra').addEventListener('submit', async event => {
+    event.preventDefault();
+    const valor = id => document.getElementById(id).value.trim();
+    const lenguaId = Number(valor('wLengua'));
+    const otrasTraducciones = (palabra?.traducciones || []).slice(1).map(t => ({traduccion: t.traduccion, lenguaId: t.lenguaId}));
+    const cuerpo = {
+      espanol: valor('wEspanol'), categoria: valor('wCategoria'), significado: valor('wSignificado'), lenguaId,
+      puebloComunidad: valor('wPueblo') || null, regionId: palabra?.regionId || null,
+      traducciones: [...(valor('wTraduccion') ? [{traduccion: valor('wTraduccion'), lenguaId}] : []), ...otrasTraducciones],
+      ejemplos: [...(valor('wEjemplo') ? [valor('wEjemplo')] : []), ...(palabra?.ejemplos || []).slice(1)],
+      audios: (palabra?.audios || []).map(a => ({urlAudio: a.urlAudio, tipo: a.tipo}))
+    };
+    try {
+      await App.request(palabra ? `/api/admin/palabras/${encodeURIComponent(palabra.id)}` : '/api/admin/palabras',
+        {method: palabra ? 'PUT' : 'POST', body: JSON.stringify(cuerpo)});
+      document.getElementById('dialogo').close();
+      App.toast(palabra ? 'Palabra actualizada.' : 'Palabra creada.');
+      cacheConsultas.clear();
+      alGuardar();
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+// ---------- LENGUAS ----------
+async function renderLenguas(contenedor) {
+  const administra = esAdministrativo();
+  const [lenguas, palabras] = await Promise.all([App.request('/api/diccionario/lenguas'), consultar('/api/diccionario/palabras')]);
+  contenedor.innerHTML = encabezado('Lenguas', 'Lenguas registradas en el diccionario con su familia lingüística y región.',
+      administra ? '<button class="boton boton-principal" type="button" id="nuevaLengua">Nueva lengua</button>'
+        : usuario.rol === 'EDITOR' ? '<a class="boton boton-amarillo" href="#propuestas/lengua">Proponer modificación</a>' : '') + `
+    <section class="bloque">${tabla(['Lengua', 'Familia lingüística', 'Región', 'Palabras publicadas', ...(administra ? ['Acciones'] : [])],
+      lenguas.map(l => `<tr><td><strong>${h(l.nombre)}</strong></td><td>${h(l.familiaLinguistica || '—')}</td><td>${h(l.region || '—')}</td>
+        <td>${palabras.filter(p => p.lengua?.id === l.id).length}</td>
+        ${administra ? `<td><button class="boton boton-borde boton-peque" type="button" data-editar-lengua="${h(l.id)}">Editar</button></td>` : ''}</tr>`),
+      'Aún no hay lenguas registradas.')}
+      <p class="nota">${lenguas.length} lengua(s) registradas.</p></section>`;
+  if (!administra) return;
+  const regiones = await consultar('/api/diccionario/regiones');
+  const formulario = lengua => {
+    mostrarDialogo(lengua ? `Editar ${lengua.nombre}` : 'Nueva lengua', `
+      <form class="formulario" id="formLengua">
+        <div class="campo"><label for="lNombre">Nombre</label><input id="lNombre" required maxlength="100" value="${h(lengua?.nombre)}"></div>
+        <div class="campo"><label for="lRegion">Región</label><select id="lRegion" required>${regiones.map(r => `<option value="${h(r.id)}" ${String(r.id) === String(lengua?.regionId) ? 'selected' : ''}>${h(r.nombre)}</option>`).join('')}</select></div>
+        <div class="campo"><label for="lFamilia">Familia lingüística</label><input id="lFamilia" maxlength="100" value="${h(lengua?.familiaLinguistica)}"></div>
+        <div class="acciones"><button class="boton boton-principal" type="submit">Guardar</button></div>
+      </form>`);
+    document.getElementById('formLengua').addEventListener('submit', async event => {
+      event.preventDefault();
+      const cuerpo = {nombre: lNombre.value.trim(), regionId: Number(lRegion.value), familiaLinguistica: lFamilia.value.trim() || null};
+      try {
+        await App.request(lengua ? `/api/admin/lenguas/${encodeURIComponent(lengua.id)}` : '/api/admin/lenguas', {method: lengua ? 'PUT' : 'POST', body: JSON.stringify(cuerpo)});
+        document.getElementById('dialogo').close();
+        App.toast('Lengua guardada.');
+        cacheConsultas.clear();
+        renderLenguas(contenedor);
+      } catch (error) {
+        App.toast(error.message);
+      }
+    });
+  };
+  document.getElementById('nuevaLengua').addEventListener('click', () => formulario(null));
+  contenedor.querySelectorAll('[data-editar-lengua]').forEach(b => b.addEventListener('click', () => formulario(lenguas.find(l => String(l.id) === b.dataset.editarLengua))));
+}
+
+// ---------- CATEGORIAS ----------
+async function renderCategorias(contenedor) {
+  const [categorias, palabras] = await Promise.all([App.request('/api/diccionario/categorias'), consultar('/api/diccionario/palabras')]);
+  contenedor.innerHTML = encabezado('Categorías', 'Categorías temáticas del diccionario y las palabras publicadas en cada una.') + (categorias.length
+    ? `<div class="rejilla-catalogo">${categorias.map(c => {
+        const deCategoria = palabras.filter(p => p.categoria === c);
+        return `<article class="tarjeta-catalogo"><div class="tarjeta-catalogo-texto">
+          <span class="etiqueta-tipo">Categoría</span><h2>${h(c)}</h2>
+          <p>${deCategoria.length} palabra(s) publicada(s)</p>
+          <p class="apagado">${deCategoria.map(p => h(p.espanol)).join(' · ') || 'Sin palabras publicadas.'}</p>
+          <a class="boton boton-borde boton-peque" href="#palabras">Ver palabras</a></div></article>`;
+      }).join('')}</div>`
+    : vacio('Aún no hay categorías registradas.'));
+}
+
+// ---------- TRADUCCIONES ----------
+async function renderTraducciones(contenedor) {
+  const palabras = await consultar('/api/diccionario/palabras');
+  const filas = palabras.flatMap(p => (p.traducciones || []).map(t => ({p, t})));
+  contenedor.innerHTML = encabezado('Traducciones', 'Traducciones publicadas: palabra en español (origen) y su equivalente en la lengua materna (destino).') + `
+    <section class="bloque">${tabla(['Español (origen)', 'Traducción (destino)', 'Lengua de destino', 'Categoría'],
+      filas.map(({p, t}) => `<tr><td><strong>${h(p.espanol)}</strong></td><td>${h(t.traduccion)}</td><td>${h(t.lengua || p.lengua?.nombre)}</td><td>${h(p.categoria)}</td></tr>`),
+      'Aún no hay traducciones publicadas.')}
+      <p class="nota">${filas.length} traducción(es) publicada(s).</p></section>`;
+}
+
+// ---------- PUEBLOS Y TERRITORIOS (modulo unificado) ----------
+async function datosTerritoriales() {
+  const [pueblos, relaciones, departamentos, regiones] = await Promise.all([
+    consultar('/api/diccionario/pueblos-comunidades/catalogo'),
+    consultar('/api/diccionario/relaciones-territoriales'),
+    consultar('/api/diccionario/departamentos/catalogo'),
+    consultar('/api/diccionario/regiones-naturales')
+  ]);
+  const departamentoPorId = new Map(departamentos.map(d => [d.id, d]));
+  const fichas = pueblos.map(p => {
+    const propias = relaciones.filter(r => r.puebloComunidadId === p.id);
+    return {
+      ...p, relaciones: propias,
+      departamentos: unicos(propias.map(r => r.departamento)),
+      regiones: unicos(propias.flatMap(r => departamentoPorId.get(r.departamentoId)?.regiones || [])),
+      lenguas: unicos(propias.map(r => r.lengua))
+    };
+  }).sort((a, b) => (b.relaciones.length > 0) - (a.relaciones.length > 0) || a.nombre.localeCompare(b.nombre, 'es'));
+  return {pueblos: fichas, relaciones, departamentos, regiones, departamentoPorId};
+}
+
+async function renderPueblos(contenedor) {
+  const [{pueblos, regiones, departamentoPorId}, imagenes] = await Promise.all([datosTerritoriales(), imagenesCatalogo()]);
+  const accion = {
+    EDITOR: '<a class="boton boton-amarillo" href="#propuestas/pueblo">Proponer un cambio</a>',
+    ADMINISTRADOR: '<a class="boton boton-amarillo" href="#catalogos/pueblos">Administrar catálogo</a>',
+    SUPER_USUARIO: '<a class="boton boton-amarillo" href="#catalogos/pueblos">Administrar catálogo</a>'
+  }[usuario.rol] || '';
+  contenedor.innerHTML = encabezado('Pueblos y territorios',
+      'Pueblos y comunidades con su lengua, departamento, región natural, descripción cultural e imagen cuando existen datos verificados.', accion) + `
+    <form class="acciones filtros-modulo" id="filtroPueblos" role="search">
+      <div class="campo campo-ancho"><label for="ptTexto">Buscar</label><input id="ptTexto" placeholder="Pueblo, departamento o lengua"></div>
+      <div class="campo"><label for="ptRegion">Región</label><select id="ptRegion"><option value="">Todas</option>${regiones.map(r => `<option>${h(r.nombre)}</option>`).join('')}</select></div>
+      <div class="campo"><label for="ptTipo">Tipo</label><select id="ptTipo"><option value="">Todos</option>${unicos(pueblos.map(p => p.tipoDescripcion)).map(t => `<option>${h(t)}</option>`).join('')}</select></div>
+    </form>
+    <p class="nota" id="ptConteo"></p>
+    <div class="rejilla-catalogo" id="ptLista"></div>`;
+  const pintar = () => {
+    const q = normalizar(ptTexto.value.trim());
+    const filtrados = pueblos.filter(p => (!ptRegion.value || p.regiones.includes(ptRegion.value))
+      && (!ptTipo.value || p.tipoDescripcion === ptTipo.value)
+      && (!q || [p.nombre, ...p.departamentos, ...p.lenguas].some(v => normalizar(v).includes(q))));
+    ptConteo.textContent = `${filtrados.length} pueblo(s) o comunidad(es) · ${filtrados.filter(p => p.relaciones.length).length} con relación territorial documentada.`;
+    ptLista.innerHTML = filtrados.length ? filtrados.map(p => `
+      <article class="tarjeta-catalogo">
+        ${figuraCatalogo(imagenes.pueblo(p.nombre), `Fotografía relacionada con ${p.nombre}`)}
+        <div class="tarjeta-catalogo-texto">
+          <span class="etiqueta-tipo">${h(p.tipoDescripcion || 'Sin clasificar')}</span><h2>${h(p.nombre)}</h2>
+          ${p.relaciones.length ? `<p><strong>Lengua:</strong> ${p.lenguas.map(h).join(' · ')}</p>
+            <p><strong>Departamento:</strong> ${p.departamentos.map(h).join(' · ')}</p>
+            <p><strong>Región:</strong> ${p.regiones.map(h).join(' · ') || '—'}</p>` : '<p class="apagado">Sin relación territorial documentada todavía.</p>'}
+          <button class="boton boton-borde boton-peque" type="button" data-pueblo="${h(p.id)}">Ver información</button>
+        </div>
+      </article>`).join('') : vacio('No hay pueblos o comunidades con esos filtros.');
+  };
+  document.getElementById('filtroPueblos').addEventListener('input', pintar);
+  document.getElementById('filtroPueblos').addEventListener('submit', event => event.preventDefault());
+  ptLista.addEventListener('click', event => {
+    const boton = event.target.closest('[data-pueblo]');
+    if (!boton) return;
+    const p = pueblos.find(x => String(x.id) === boton.dataset.pueblo);
+    const imagen = imagenes.pueblo(p.nombre);
+    mostrarDialogo(p.nombre, `
+      ${imagen ? figuraCatalogo(imagen, `Fotografía relacionada con ${p.nombre}`) : ''}
+      <dl class="clave-valor">
+        <dt>Tipo</dt><dd>${h(p.tipoDescripcion || 'Sin clasificar')}</dd>
+        <dt>Descripción cultural</dt><dd>${h(p.descripcionCultural || 'No hay una descripción cultural documentada.')}</dd>
+        <dt>Fuente del registro</dt><dd>${fuenteEnlace(p.fuenteNombre, p.fuenteUrl)}</dd>
+        ${p.observaciones ? `<dt>Observaciones</dt><dd>${h(p.observaciones)}</dd>` : ''}
+      </dl>
+      <h3>Relación territorial</h3>
+      ${p.relaciones.length ? `<ul class="lista">${p.relaciones.map(r => `<li><div class="lista-texto">
+        <strong>${h(r.departamento)} <small>(${(departamentoPorId.get(r.departamentoId)?.regiones || []).map(h).join(' · ')})</small></strong>
+        <small>Lengua: ${h(r.lengua)}</small><small>Fuente: ${fuenteEnlace(r.fuenteNombre, r.fuenteUrl)}</small>
+        ${r.observaciones ? `<small>${h(r.observaciones)}</small>` : ''}</div></li>`).join('')}</ul>`
+        : vacio('Sin relación territorial documentada.')}`);
+  });
+  pintar();
+}
+
+// ---------- REGIONES ----------
+async function renderRegiones(contenedor) {
+  const [{pueblos, departamentos, regiones}, imagenes, lenguas] = await Promise.all([datosTerritoriales(), imagenesCatalogo(), consultar('/api/diccionario/lenguas')]);
+  contenedor.innerHTML = encabezado('Regiones', 'Regiones naturales de Colombia registradas en el catálogo, con sus departamentos, pueblos y lenguas.') + `
+    <div class="rejilla-catalogo">${regiones.map(r => {
+      const deptos = departamentos.filter(d => (d.regionIds || []).includes(r.id));
+      const pueblosRegion = pueblos.filter(p => p.regiones.includes(r.nombre));
+      const lenguasRegion = unicos([...lenguas.filter(l => l.region === r.nombre).map(l => l.nombre), ...pueblosRegion.flatMap(p => p.lenguas)]);
+      return `<article class="tarjeta-catalogo">
+        ${figuraCatalogo(imagenes.region(r.id, r.nombre), `Paisaje de ${r.nombre}`)}
+        <div class="tarjeta-catalogo-texto"><span class="etiqueta-tipo">Región natural</span><h2>${h(r.nombre)}</h2>
+          <p><strong>${deptos.length}</strong> departamento(s): ${deptos.map(d => h(d.nombre)).join(', ') || '—'}</p>
+          <p><strong>Pueblos documentados:</strong> ${pueblosRegion.map(p => h(p.nombre)).join(', ') || '<span class="apagado">Sin relaciones documentadas.</span>'}</p>
+          <p><strong>Lenguas:</strong> ${lenguasRegion.map(h).join(', ') || '<span class="apagado">Sin lenguas asociadas.</span>'}</p>
+        </div></article>`;
+    }).join('')}</div>`;
+}
+
+// ---------- TERRITORIO ----------
+async function renderTerritorio(contenedor) {
+  const {relaciones, departamentos} = await datosTerritoriales();
+  contenedor.innerHTML = encabezado('Territorio', 'Departamentos de Colombia en el catálogo, con su región natural y los pueblos y lenguas documentados en cada uno.') + `
+    <form class="acciones filtros-modulo" id="filtroTerritorio" role="search">
+      <div class="campo campo-ancho"><label for="tTexto">Buscar departamento</label><input id="tTexto" placeholder="Nombre del departamento"></div>
+      <label class="casilla"><input type="checkbox" id="tSoloDocumentados"> Solo con relaciones documentadas</label>
+    </form>
+    <section class="bloque" id="tLista"></section>`;
+  const pintar = () => {
+    const q = normalizar(tTexto.value.trim());
+    const filas = departamentos.filter(d => (!q || normalizar(d.nombre).includes(q))
+      && (!tSoloDocumentados.checked || relaciones.some(r => r.departamentoId === d.id)))
+      .map(d => {
+        const rel = relaciones.filter(r => r.departamentoId === d.id);
+        return `<tr><td><strong>${h(d.nombre)}</strong></td><td>${h(d.codigoDane || '—')}</td><td>${h((d.regiones || []).join(' · ') || '—')}</td>
+          <td>${unicos(rel.map(r => r.puebloComunidad)).map(h).join(', ') || '<span class="apagado">—</span>'}</td>
+          <td>${unicos(rel.map(r => r.lengua)).map(h).join(', ') || '<span class="apagado">—</span>'}</td></tr>`;
+      });
+    tLista.innerHTML = `<p class="nota">${filas.length} departamento(s).</p>` + tabla(['Departamento', 'Código DANE', 'Región natural', 'Pueblos documentados', 'Lenguas'], filas, 'No hay departamentos con esos filtros.');
+  };
+  document.getElementById('filtroTerritorio').addEventListener('input', pintar);
+  document.getElementById('filtroTerritorio').addEventListener('submit', event => event.preventDefault());
+  pintar();
+}
+
+// ---------- FICHAS CULTURALES ----------
+async function renderFichas(contenedor) {
+  const editorial = ['EDITOR', 'SUPER_USUARIO'].includes(usuario.rol);
+  const palabras = await consultar('/api/diccionario/palabras');
+  const fichas = await Promise.all(palabras.map(p => App.request(`/api/diccionario/palabras/${encodeURIComponent(p.id)}/ficha`).then(f => ({p, f})).catch(() => ({p, f: null}))));
+  const documentadas = fichas.filter(({f}) => f?.informacionCultural);
+  contenedor.innerHTML = encabezado('Fichas culturales',
+      'Ficha de cada palabra publicada: contexto cultural, territorio y fuente. La información cultural solo se muestra cuando está documentada.') + `
+    <p class="nota">${documentadas.length} de ${fichas.length} ficha(s) con información cultural documentada.</p>
+    <div class="rejilla-catalogo" id="rejillaFichas">${fichas.map(({p, f}) => `
+      <article class="tarjeta-catalogo"><div class="tarjeta-catalogo-texto">
+        <span class="etiqueta-tipo">${h(p.lengua?.nombre)} · ${h(p.categoria)}</span>
+        <h2>${h(p.espanol)} <small>${h(App.firstTranslation(p))}</small></h2>
+        <p>${f?.informacionCultural ? h(f.informacionCultural) : '<span class="apagado">Información cultural aún no documentada.</span>'}</p>
+        <p><strong>Territorio:</strong> ${f?.departamentos?.length ? f.departamentos.map(h).join(' · ') : '<span class="apagado">Sin relación documentada.</span>'}</p>
+        <p><strong>Fuente:</strong> ${fuenteEnlace(f?.fuenteNombre, f?.fuenteUrl)}</p>
+        ${editorial ? `<button class="boton boton-amarillo boton-peque" type="button" data-ficha="${h(p.id)}">Documentar ficha</button>` : ''}
+      </div></article>`).join('')}</div>
+    ${editorial ? `<section class="bloque" id="fichaEditor">${vacio('Elige «Documentar ficha» en una palabra para editar su información cultural.')}</section>` : ''}`;
+  if (editorial) {
+    document.getElementById('rejillaFichas').addEventListener('click', event => {
+      const boton = event.target.closest('[data-ficha]');
+      if (!boton) return;
+      editarFicha(boton.dataset.ficha).then(() => document.getElementById('fichaEditor').scrollIntoView({behavior: 'smooth'}));
+    });
+  }
+}
+
+// ---------- DESCARGAR FICHAS PDF (USUARIO) ----------
+async function renderPdf(contenedor) {
+  const palabras = await consultar('/api/diccionario/palabras');
+  contenedor.innerHTML = encabezado('Descargar fichas PDF', 'Genera la ficha en PDF de cualquier palabra publicada.') + `
+    <section class="bloque" id="listaPdf">${tabla(['Palabra', 'Traducción', 'Lengua', 'Categoría', 'Ficha'],
+      palabras.map(p => `<tr><td><strong>${h(p.espanol)}</strong></td><td>${h(App.firstTranslation(p))}</td><td>${h(p.lengua?.nombre)}</td><td>${h(p.categoria)}</td>
+        <td><button class="boton boton-principal boton-peque" type="button" data-pdf="${h(p.id)}">Descargar PDF</button></td></tr>`),
+      'Aún no hay palabras publicadas.')}</section>`;
+  document.getElementById('listaPdf').addEventListener('click', async event => {
+    const boton = event.target.closest('[data-pdf]');
+    if (!boton) return;
+    const palabra = palabras.find(p => String(p.id) === boton.dataset.pdf);
+    boton.disabled = true;
+    const texto = boton.textContent;
+    boton.textContent = 'Generando…';
+    try {
+      const pdf = await App.requestPdf(`/api/usuario/palabras/${encodeURIComponent(palabra.id)}/pdf`);
+      const enlace = document.createElement('a');
+      const url = URL.createObjectURL(pdf);
+      enlace.href = url;
+      enlace.download = `ficha-${normalizar(palabra.espanol).replace(/[^a-z0-9]+/g, '-') || palabra.id}.pdf`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      App.toast(`No se pudo descargar la ficha: ${error.message}`);
+    } finally {
+      boton.disabled = false;
+      boton.textContent = texto;
+    }
+  });
+}
+
+// ---------- FAVORITOS E HISTORIAL (USUARIO) ----------
+async function renderFavoritos(contenedor) {
+  const favoritos = await App.request('/api/usuario/favoritos');
+  contenedor.innerHTML = encabezado('Favoritos', 'Palabras que guardaste para consultarlas después.') + `
+    <section class="bloque" id="listaFavoritos">${tabla(['Palabra', 'Traducción', 'Lengua', 'Categoría', ''],
+      favoritos.map(({palabra: p}) => `<tr><td><strong>${h(p.espanol)}</strong></td><td>${h(App.firstTranslation(p))}</td><td>${h(p.lengua?.nombre)}</td><td>${h(p.categoria)}</td>
+        <td><button class="boton boton-borde boton-peque" type="button" data-quitar="${h(p.id)}">Quitar</button></td></tr>`),
+      'Aún no tienes favoritos. Agrégalos desde «Palabras».')}</section>`;
+  document.getElementById('listaFavoritos').addEventListener('click', async event => {
+    const boton = event.target.closest('[data-quitar]');
+    if (!boton) return;
+    try {
+      await App.request(`/api/usuario/favoritos/${encodeURIComponent(boton.dataset.quitar)}`, {method: 'DELETE'});
+      App.toast('Eliminado de favoritos.');
+      renderFavoritos(contenedor);
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+}
+
+async function renderHistorial(contenedor) {
+  const historial = await App.request('/api/usuario/historial');
+  contenedor.innerHTML = encabezado('Historial', 'Tus consultas recientes en el diccionario.',
+      historial.length ? '<button class="boton boton-borde" type="button" id="limpiarHistorial">Limpiar historial</button>' : '') + `
+    <section class="bloque">${tabla(['Palabra', 'Traducción', 'Fecha'],
+      historial.map(r => `<tr><td><strong>${h(r.palabra)}</strong></td><td>${h(r.traduccion)}</td><td>${fecha(r.fecha)}</td></tr>`),
+      'Aún no tienes consultas registradas.')}</section>`;
+  document.getElementById('limpiarHistorial')?.addEventListener('click', async () => {
+    const ok = await confirmar({titulo: 'Limpiar historial', texto: 'Se borrarán todas tus consultas registradas.', boton: 'Limpiar'});
+    if (!ok) return;
+    await App.request('/api/usuario/historial', {method: 'DELETE'});
+    App.toast('Historial eliminado.');
+    renderHistorial(contenedor);
+  });
+}
+
+// ---------- MI PERFIL (los cuatro roles) ----------
+async function renderPerfil(contenedor) {
+  const perfil = await App.request('/api/usuario/perfil');
+  contenedor.innerHTML = encabezado('Mi perfil', 'Datos de tu cuenta y cambio de contraseña.') + `
+    <div class="rejilla-dos">
+      <section class="bloque"><h2>Datos de la cuenta</h2>
+        <form class="formulario" id="formPerfil">
+          <div class="campo"><label for="pfNombre">Nombre</label><input id="pfNombre" required maxlength="100" value="${h(perfil.nombre)}"></div>
+          <div class="campo"><label for="pfCorreo">Correo</label><input id="pfCorreo" type="email" readonly value="${h(perfil.correo)}"></div>
+          <p class="nota">Rol: <strong>${h(ROL_NOMBRE[usuario.rol])}</strong>. El correo identifica tu sesión y no se modifica desde aquí.</p>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Guardar cambios</button></div>
+        </form></section>
+      <section class="bloque"><h2>Cambiar contraseña</h2>
+        <form class="formulario" id="formClave">
+          <div class="campo"><label for="pfActual">Contraseña actual</label><input id="pfActual" type="password" required autocomplete="current-password"></div>
+          <div class="campo"><label for="pfNueva">Nueva contraseña</label><input id="pfNueva" type="password" required minlength="6" autocomplete="new-password"></div>
+          <div class="acciones"><button class="boton boton-principal" type="submit">Cambiar contraseña</button></div>
+        </form></section>
+    </div>`;
+  document.getElementById('formPerfil').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request('/api/usuario/perfil', {method: 'PUT', body: JSON.stringify({nombre: pfNombre.value.trim(), correo: perfil.correo})});
+      document.getElementById('nombreUsuario').textContent = pfNombre.value.trim();
+      App.toast('Perfil actualizado.');
+    } catch (error) {
+      App.toast(error.message);
+    }
+  });
+  document.getElementById('formClave').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      await App.request('/api/usuario/password', {method: 'PUT', body: JSON.stringify({actual: pfActual.value, nueva: pfNueva.value})});
+      event.target.reset();
+      App.toast('Contraseña actualizada.');
+    } catch (error) {
+      App.toast(error.message);
+    }
   });
 }
 
@@ -865,7 +1318,7 @@ async function renderBorradores(contenedor, filtroInicial) {
     enviar
       ? 'Borradores y contenido devuelto que puedes enviar a revisión. Otra persona con rol de aprobación lo revisará.'
       : (usuario.rol === 'EDITOR' ? 'Contenido que creaste o modificaste y su estado editorial.' : 'Estado editorial de todo el contenido.'),
-    '<a class="boton boton-principal" href="/admin.html">Nueva palabra</a>') + `
+    '<a class="boton boton-principal" href="#palabras/nueva">Nueva palabra</a>') + `
     <div class="pestanas" id="filtrosEstado">
       ${(enviar ? [['ENVIABLES', 'Pendientes de enviar']] : [['', 'Todos'], ['BORRADOR', 'Borradores'], ['EN_REVISION', 'En revisión'], ['RECHAZADA', 'Devueltos'], ['PUBLICADA', 'Publicados']])
         .map(([valor, texto]) => `<button class="pestana" type="button" data-estado="${valor}">${texto}</button>`).join('')}
@@ -900,7 +1353,7 @@ async function renderBorradores(contenedor, filtroInicial) {
       enviarBoton.disabled = false;
     }
   });
-  await cargar(enviar ? 'ENVIABLES' : '');
+  await cargar(enviar ? 'ENVIABLES' : filtroInicial);
 }
 
 function tarjetaEditorial(p) {
@@ -917,7 +1370,7 @@ function tarjetaEditorial(p) {
       ${p.estado === 'RECHAZADA' && p.observacionesRevision ? `<div class="observacion"><strong>Observaciones de revisión:</strong> ${h(p.observacionesRevision)}</div>` : ''}
       <div class="acciones">
         ${enviable && ['EDITOR', 'SUPER_USUARIO'].includes(usuario.rol) ? `<button class="boton boton-amarillo boton-peque" type="button" data-enviar="${h(p.palabraId)}">Enviar a revisión</button>` : ''}
-        <a class="boton boton-borde boton-peque" href="/admin.html">Editar</a>
+        <a class="boton boton-borde boton-peque" href="#palabras">Editar</a>
         <button class="boton boton-borde boton-peque" type="button" data-historial="${h(p.palabraId)}">Historial</button>
       </div>
     </article>`;
@@ -938,8 +1391,12 @@ async function verHistorial(id) {
 // PROPUESTAS TERRITORIALES (EDITOR propone)
 // =====================================================================
 
-async function renderPropuestas(contenedor) {
-  contenedor.innerHTML = encabezado('Proponer cambios territoriales',
+async function renderPropuestas(contenedor, sub) {
+  // «Gestionar pueblos» y «Gestionar territorios» abren el mismo formulario con
+  // el tipo de propuesta ya elegido.
+  const tipoInicial = {pueblo: 'PUEBLO', territorio: 'DEPARTAMENTO', lengua: 'LENGUA'}[sub] || 'RELACION';
+  const titulo = {pueblo: 'Gestionar pueblos', territorio: 'Gestionar territorios', lengua: 'Proponer cambios en lenguas'}[sub] || 'Proponer cambios territoriales';
+  contenedor.innerHTML = encabezado(titulo,
       'Propón correcciones o nuevos datos de departamentos, pueblos, lenguas o relaciones territoriales. Un administrador las revisa antes de aplicarlas en los catálogos.') + `
     <div class="rejilla">
       <section class="bloque">
@@ -972,11 +1429,13 @@ async function renderPropuestas(contenedor) {
       ${p.observacionesRevision ? `<small>Observaciones: ${h(p.observacionesRevision)}</small>` : ''}</div>
       ${estadoChip(p.estado)}</li>`).join('')}</ul>` : vacio('Aún no hay propuestas.');
   };
+  document.getElementById('pTipo').value = tipoInicial;
   document.getElementById('propuestaFormulario').addEventListener('submit', async event => {
     event.preventDefault();
     try {
       await App.request('/api/editorial/propuestas-territoriales', {method: 'POST', body: JSON.stringify(datosFormulario(event.target))});
       event.target.reset();
+      document.getElementById('pTipo').value = tipoInicial;
       App.toast('Propuesta enviada para revisión.');
       await cargar();
     } catch (error) {
@@ -1050,8 +1509,7 @@ async function renderAprobaciones(contenedor) {
       detalle.innerHTML = `<strong>Significado:</strong> ${h(p.significado)}<br>
         <strong>Traducciones:</strong> ${h((p.traducciones || []).map(t => t.traduccion).join(', ') || '—')}<br>
         <strong>Ejemplos:</strong> ${h((p.ejemplos || []).join(' · ') || '—')}<br>
-        <strong>Pueblo o comunidad:</strong> ${h(p.puebloComunidad || '—')} · <strong>Región:</strong> ${h(p.region || '—')}
-        ${(p.audios || []).map(a => `<audio controls preload="none" src="${h(a.urlAudio)}" style="width:100%;margin-top:8px"></audio>`).join('')}`;
+        <strong>Pueblo o comunidad:</strong> ${h(p.puebloComunidad || '—')} · <strong>Región:</strong> ${h(p.region || '—')}`;
       return detalle.classList.remove('hidden');
     }
 
@@ -1171,7 +1629,7 @@ function renderPermisos(contenedor) {
   const S = '<span class="si">Sí</span>', N = '<span class="no">No</span>';
   const P = texto => `<span class="parcial">${texto}</span>`;
   const filas = [
-    ['Consultar diccionario, buscar palabras, escuchar audios y consultar fichas', S, S, S, S],
+    ['Consultar diccionario, buscar palabras y consultar fichas', S, S, S, S],
     ['Favoritos e historial personal', S, N, N, N],
     ['Crear y editar contenido', N, S, P('Sí (publicación directa)'), S],
     ['Enviar a revisión', N, S, N, S],
@@ -1200,10 +1658,7 @@ function renderOperativa(contenedor) {
       'Funciones operativas permitidas al administrador. La configuración crítica (seguridad, secretos y respaldos) está reservada al SUPER_USUARIO.') + `
     <section class="bloque">${accesos([
       ['✉', 'Moderación de sugerencias', 'Aprobar o descartar aportes de usuarios.', '/admin.html#sugerencias'],
-      ['◎', 'Lenguas', 'Registrar y actualizar lenguas.', '/admin.html#idiomas'],
-      ['▦', 'Catálogos territoriales', 'Departamentos, pueblos y relaciones.', '#catalogos'],
-      ['☰', 'Cuentas', 'Activar o desactivar cuentas autorizadas.', '#cuentas'],
-      ['⇄', 'Solicitudes y flujo', 'Revisión editorial.', '#aprobaciones']
+      ['▦', 'Catálogos territoriales', 'Crear y corregir departamentos, pueblos y relaciones territoriales.', '#catalogos']
     ])}</section>`;
 }
 
@@ -1520,7 +1975,6 @@ async function renderReportes(contenedor) {
         <dt>Departamentos</dt><dd>${h(resumen.departamentos)}</dd>
         <dt>Regiones naturales</dt><dd>${h(resumen.regionesNaturales)}</dd>
         <dt>Relaciones territoriales</dt><dd>${h(resumen.relacionesTerritoriales)}</dd>
-        <dt>Audios</dt><dd>${h(resumen.audiosAsociados)}</dd>
       </dl></section>
     </div>`;
 }

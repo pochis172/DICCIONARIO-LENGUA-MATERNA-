@@ -363,14 +363,16 @@ class EditorialYPermisosIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.rol").value("USUARIO"))
             .andExpect(jsonPath("$.misFavoritos").exists())
-            .andExpect(jsonPath("$.usuarios").doesNotExist())
+            .andExpect(jsonPath("$.usuarios").exists())
+            .andExpect(jsonPath("$.cuentasInactivas").doesNotExist())
             .andExpect(jsonPath("$.misBorradores").doesNotExist());
 
         mockMvc.perform(como(EDITOR, get("/api/panel/resumen")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.misBorradores").exists())
             .andExpect(jsonPath("$.misFavoritos").doesNotExist())
-            .andExpect(jsonPath("$.usuarios").doesNotExist());
+            .andExpect(jsonPath("$.usuarios").exists())
+            .andExpect(jsonPath("$.cuentasInactivas").doesNotExist());
 
         mockMvc.perform(como(ADMIN, get("/api/panel/resumen")))
             .andExpect(status().isOk())

@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tasks = [loadLanguages(), loadWords()];
   if (canModerate) tasks.push(loadSuggestions());
   await Promise.all(tasks);
+  // Acceso directo «Crear palabra» del panel: abre el formulario vacío.
+  if (location.hash === '#nueva') openWordModal();
 });
 
 function openPanel(id) {
@@ -64,7 +66,7 @@ async function loadWords(q = '') {
     <td>${App.escapeHtml(App.firstTranslation(p))}</td>
     <td>${App.escapeHtml(p.lengua.nombre)}</td>
     <td><span class="tag">${App.escapeHtml(p.categoria)}</span></td>
-    <td><div class="actions"><button class="btn btn-outline btn-sm" onclick="editWord(${p.id})">Editar</button><button class="btn btn-danger btn-sm" onclick="deleteWord(${p.id})">Eliminar</button></div></td>
+    <td><div class="actions"><button class="btn btn-outline btn-sm" onclick="editWord(${p.id})">Editar</button>${adminUser.rol === 'EDITOR' ? '' : `<button class="btn btn-danger btn-sm" onclick="deleteWord(${p.id})">Eliminar</button>`}</div></td>
   </tr>`).join('') : '<tr><td colspan="5" class="muted">No hay resultados.</td></tr>';
 }
 

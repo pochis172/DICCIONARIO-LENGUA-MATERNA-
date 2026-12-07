@@ -331,6 +331,20 @@ mysqldump -u root -p --default-character-set=utf8mb4 diccionario_lengua_materna 
 
 La restauración no se ofrece desde la web porque es una operación destructiva.
 
+**Comprobar un respaldo sin tocar la base original.** Se restaura siempre en una base de prueba con otro nombre, nunca sobre `diccionario_lengua_materna`:
+
+```powershell
+# 1. El archivo debe terminar con "-- Dump completed"
+Get-Content respaldo.sql -Tail 2
+# 2. Crear una base de prueba vacía e importar el respaldo en ella
+mysql -u root -p -e "CREATE DATABASE diccionario_restauracion_prueba CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+cmd /c "mysql -u root -p --default-character-set=utf8mb4 diccionario_restauracion_prueba < respaldo.sql"
+# 3. Revisar tablas y filas (table_rows es aproximado en InnoDB; para cifras exactas usar SELECT COUNT(*))
+mysql -u root -p -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='diccionario_restauracion_prueba'"
+```
+
+Para probar la aplicación sobre esa copia, arrancar el backend con `DB_URL=jdbc:mysql://localhost:3306/diccionario_restauracion_prueba?...`. La base de prueba se elimina después manualmente, con cuidado de no confundir el nombre.
+
 ## 14. Estructura principal
 
 ```text

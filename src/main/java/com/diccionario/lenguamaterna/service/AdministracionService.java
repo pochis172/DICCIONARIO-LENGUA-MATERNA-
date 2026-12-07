@@ -246,6 +246,8 @@ public class AdministracionService {
     public Map<String, Object> resumen(String correo, String rol) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("rol", rol);
+        // Indicadores generales: los mismos cinco valores para los cuatro roles.
+        r.put("usuarios", usuarioRepository.count());
         r.put("palabrasPublicadas", palabraRepository.contarPublicadas());
         r.put("lenguas", lenguaRepository.count());
         r.put("pueblosComunidades", puebloRepository.count());
@@ -267,7 +269,6 @@ public class AdministracionService {
                 r.put("misPropuestasPendientes", propuestaRepository.countByEstadoAndPropuestoPorIgnoreCase("PENDIENTE", correo));
             }
             case RolActual.ADMINISTRADOR, RolActual.SUPER_USUARIO -> {
-                r.put("usuarios", usuarioRepository.count());
                 r.put("cuentasInactivas", usuarioRepository.countByActivo(false));
                 r.put("palabrasRegistradas", palabraRepository.count());
                 r.put("audiosAsociados", audioRepository.count());

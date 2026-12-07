@@ -37,9 +37,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   sesion.textContent = 'Ir a mi panel';
   sesion.href = '/panel.html';
   document.querySelectorAll('#explorarDiccionario, [data-destino-diccionario]')
-    .forEach(a => { a.href = '/diccionario.html'; });
+    .forEach(a => { a.href = '/panel.html#palabras'; });
   document.querySelectorAll('#conocerPueblos, [data-destino-pueblos]')
-    .forEach(a => { a.href = '/diccionario.html#territorio'; });
+    .forEach(a => { a.href = '/panel.html#pueblos'; });
   const nota = document.getElementById('notaAcceso');
   nota.textContent = `Has iniciado sesión como ${usuario.nombre}.`;
 });

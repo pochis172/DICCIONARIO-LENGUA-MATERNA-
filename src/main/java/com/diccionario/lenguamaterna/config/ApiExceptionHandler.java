@@ -8,6 +8,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +46,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, Object>> missingParameter(Exception ex) {
         return ResponseEntity.badRequest()
                 .body(error("Falta un parámetro obligatorio en la solicitud."));
+    }
+
+    // SOLICITUD QUE DEBIA SER MULTIPART Y NO LO ES (ej. subida de audio sin archivo).
+    // MaxUploadSizeExceededException es subclase, pero su manejador propio es más
+    // específico y sigue respondiendo 413.
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Map<String, Object>> multipart(MultipartException ex) {
+        return ResponseEntity.badRequest()
+                .body(error("La solicitud debe incluir el archivo como formulario multipart."));
     }
 
     // CUERPO JSON MAL FORMADO O CON VALORES NO PERMITIDOS
